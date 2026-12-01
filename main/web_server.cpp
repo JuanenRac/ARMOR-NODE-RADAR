@@ -321,6 +321,18 @@ esp_err_t post_setup(httpd_req_t* r) {
   const std::string user = in.string_or("user", ""), password = in.string_or("password", "");
   config::Settings s = store::settings();
   bool changed = false;
+  // The address, for whichever connection the node will use: automatic unless the first screen gave a fixed one. It is checked with the rest of the settings below.
+  const json::Value* ip = in.get("ip");
+  const bool fixed_address = ip != nullptr && ip->is_object() && !ip->bool_or("dhcp", true);
+  if (fixed_address) {
+    changed = true;
+    s.ip.dhcp = false;
+    s.ip.address = ip->string_or("address", "");
+    s.ip.netmask = ip->string_or("netmask", s.ip.netmask);
+    s.ip.gateway = ip->string_or("gateway", "");
+    s.ip.dns1 = ip->string_or("dns1", "");
+    s.ip.dns2 = ip->string_or("dns2", "");
+  }
   const std::string wifi_ssid = in.string_or("wifi_ssid", ""), wifi_password = in.string_or("wifi_password", "");
   if (!board::kHasEthernet || !wifi_ssid.empty()) {
     // A board with no cable needs a way in for after the setup: the Wi-Fi network it is to join, and its own network (named after the board and keyed with the
@@ -335,13 +347,15 @@ esp_err_t post_setup(httpd_req_t* r) {
       s.ap.security = config::WifiSecurity::kWpa2;
       s.ap.password = code;
     }
+    changed = true;
+  }
+  if (changed) {
     const config::Problems problems = config::validate(s);
     if (!problems.empty()) {
       json::Writer w;
       w.begin_object().field("error", "invalid").key("problems").raw(api::problems_json(problems)).end_object();
       return send_json(r, 422, w.str());
     }
-    changed = true;
   }
   auth::Result result;
   {
