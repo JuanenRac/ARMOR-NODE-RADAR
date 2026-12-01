@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A refused request no longer leaves its body to the server's own clean-up,** which read it without any limit (a byte every few seconds kept the only thread of the server whatever the first limits said): what is left of a body is read away with 20 s at most and the connection is closed if it is not done. The login takes a kilobyte of body and the firmware upload has a total limit of 60 s plus 1 s per 2 KB. Tested on a computer; not tried on a board.
 - **A request body sent drop by drop no longer keeps the panel mute:** besides the fifteen seconds without a byte, the whole body now has 20 s plus 1 s per KB. Not tried on a board.
 - **Larger stacks for the tasks of the web server** (18 KB for HTTPS, 16 KB for HTTP, the sizes of the solar node, where the smaller ones overflowed on a board): a login or a save of the settings had the same sizes here. It takes up to 14 KB more of internal memory; not tried on a board.
 - **The help of the Overview page no longer speaks of ports,** which this node does not have, in eight languages.
