@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Shared firmware base brought level with the solar node:** `github_update::writing()` and the check of the status LED (only where a node has one) are in the base, so the copy of this node matches it again. Tested on a computer; no board.
 - **A request body sent drop by drop no longer keeps the panel mute:** besides the fifteen seconds without a byte, the whole body now has 20 s plus 1 s per KB. Not tried on a board.
 - **Larger stacks for the tasks of the web server** (18 KB for HTTPS, 16 KB for HTTP, the sizes of the solar node, where the smaller ones overflowed on a board): a login or a save of the settings had the same sizes here. It takes up to 14 KB more of internal memory; not tried on a board.
 - **The help of the Overview page no longer speaks of ports,** which this node does not have, in eight languages.
