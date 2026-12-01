@@ -39,6 +39,10 @@ extern "C" {
 #include "web_server.hpp"
 
 namespace armor::api {
+namespace {
+// A whole Settings is more than a kilobyte: the task of the panel keeps its copies on the heap, never on its stack (it overflowed once).
+std::unique_ptr<config::Settings> settings_copy() { return std::unique_ptr<config::Settings>(new config::Settings(store::settings())); }
+}  // namespace
 
 
 std::string version_text() { return esp_app_get_description()->version; }
@@ -148,7 +152,8 @@ void write_flash(json::Writer& w) {
 }
 
 std::string status_json() {
-  const config::Settings s = store::settings();
+  const std::unique_ptr<config::Settings> s_held = settings_copy();
+  const config::Settings& s = *s_held;
   const mqtt_link::Status m = mqtt_link::status();
   const esp_partition_t* running = esp_ota_get_running_partition();
   const membudget::Snapshot mem = memory::snapshot();   // heap_free below counts the external RAM too; these three are the internal memory on its own
@@ -193,14 +198,16 @@ std::string radars_json() {
 }
 
 std::string config_get_json() {
-  const config::Settings s = store::settings();
+  const std::unique_ptr<config::Settings> s_held = settings_copy();
+  const config::Settings& s = *s_held;
   json::Writer w;
   w.begin_object().key("config").raw(config::to_json(s, false)).field("channel_auto", config::effective_channel(s.ap, store::mac_sum())).field("firmware", version_text()).end_object();
   return w.str();
 }
 
 std::string config_export_json() {
-  const config::Settings s = store::settings();
+  const std::unique_ptr<config::Settings> s_held = settings_copy();
+  const config::Settings& s = *s_held;
   return config::export_document(s, version_text());
 }
 
