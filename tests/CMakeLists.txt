@@ -36,6 +36,8 @@ add_executable(test_fuzz_sensor_frames test_fuzz_sensor_frames.cpp)
 add_executable(test_log_line test_log_line.cpp)
 # the heartbeat of the tasks that carry the node's work: when one counts as stuck and what excuses it
 add_executable(test_task_beat test_task_beat.cpp)
+# how long a web request may take to bring its body, and reading away what a refused request left
+add_executable(test_body_guard test_body_guard.cpp)
 add_executable(test_diag test_diag.cpp)
 
 add_executable(test_image_board test_image_board.cpp)
@@ -53,6 +55,7 @@ add_test(NAME fuzz_link COMMAND test_fuzz_link)
 add_test(NAME fuzz_sensor_frames COMMAND test_fuzz_sensor_frames)
 add_test(NAME log_line COMMAND test_log_line)
 add_test(NAME task_beat COMMAND test_task_beat)
+add_test(NAME body_guard COMMAND test_body_guard)
 add_test(NAME mqtt_tls COMMAND test_mqtt_tls)
 add_test(NAME sensors COMMAND test_sensors)
 add_test(NAME cover_gaps COMMAND test_cover_gaps)
