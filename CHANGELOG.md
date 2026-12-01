@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Larger stacks for the tasks of the web server** (18 KB for HTTPS, 16 KB for HTTP, the sizes of the solar node, where the smaller ones overflowed on a board): a login or a save of the settings had the same sizes here. It takes up to 14 KB more of internal memory; not tried on a board.
 - **The help of the Overview page no longer speaks of ports,** which this node does not have, in eight languages.
 - **The web server task uses less of its stack:** the copies of the settings its requests make (more than a kilobyte each) are on the heap now, and a host check refuses a new one on the stack. Not tried on a board.
 
