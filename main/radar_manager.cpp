@@ -309,7 +309,9 @@ void publish_presence_devices(std::uint64_t now) {
 void reader_task(void*) {
   std::uint8_t buffer[128];
   std::uint64_t last_stats = 0, last_window = 0;
+  const int beat_id = nodeguard::watch_task("radar");   // the guard looks for a task that stays silent (core/task_beat.hpp)
   for (;;) {
+    nodeguard::beat(beat_id);
     // Sleep until a sensor says something, or until the periodic work is due (see core/uart_wake.hpp). Every entry of the set is answered by taking the event from the queue it names:
     // that is how a queue set is kept in step with its members.
     unsigned woken = 0;
