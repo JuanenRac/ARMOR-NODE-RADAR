@@ -239,6 +239,30 @@ static void test_settings_partial_update_and_secrets() {
   problems.clear();
   CHECK(config::load(R"({"mqtt":{"backup":[{"uri":"mqtt://10.0.0.9:1883"}]}})", with_backups, out, problems) && out.mqtt.backup.size() == 1 && out.mqtt.backup[0].uri == "mqtt://10.0.0.9:1883");
   problems.clear();
+  {  // a backup network or broker that is switched off keeps its name and secret, asks for nothing and is never tried
+    config::Settings s = base;
+    s.sta.backup = {{"guest", "guest-password"}, {"office", "office-password"}};
+    s.mqtt.backup = {{"mqtt://10.0.0.5:1883", "u", "p"}};
+    CHECK(s.sta.backup[0].enabled && s.mqtt.backup[0].enabled);   // what was saved before the switch existed stays on
+    config::Settings off, again;
+    config::Problems said;
+    // what the panel sends: no password, and the switch off
+    CHECK(config::load(R"({"sta":{"backup":[{"ssid":"guest","enabled":false},{"ssid":"office","enabled":true}]},"mqtt":{"backup":[{"uri":"mqtt://10.0.0.5:1883","username":"u","enabled":false}]}})", s, off, said));
+    CHECK(!off.sta.backup[0].enabled && off.sta.backup[0].password == "guest-password" && off.sta.backup[1].enabled);
+    CHECK(!off.mqtt.backup[0].enabled && off.mqtt.backup[0].password == "p" && config::enabled_count(off.mqtt.backup) == 0);
+    CHECK(config::enabled_count(off.sta.backup) == 1 && config::enabled_at(off.sta.backup, 0)->ssid == "office" && config::enabled_at(off.sta.backup, 1) == nullptr);
+    // a document that does not say keeps what was stored, and the copy of the settings keeps the switch
+    said.clear();
+    CHECK(config::load(R"({"sta":{"backup":[{"ssid":"guest"}]}})", off, again, said) && !again.sta.backup[0].enabled && again.sta.backup[0].password == "guest-password");
+    said.clear();
+    CHECK(config::load(config::to_json(off, true), base, again, said) && !again.sta.backup[0].enabled && !again.mqtt.backup[0].enabled && again.sta.backup[0].password == "guest-password");
+    CHECK(config::to_json(off, false).find("guest-password") == std::string::npos);
+    // switched off, an entry is not checked: neither a name, a key nor an address is asked of it
+    off.sta.enabled = true; off.mqtt.enabled = true; off.mqtt.uri = "mqtt://10.0.0.9:1883";
+    off.sta.backup[0] = {"", "short", false};
+    off.mqtt.backup[0] = {"nonsense", "", "", false};
+    for (const auto& problem : config::validate(off)) CHECK(problem.path.rfind("sta.backup.", 0) != 0 && problem.path.rfind("mqtt.backup.", 0) != 0);
+  }
   // the panel only knows THAT a backup has a password: sent again without one, the same network / the same account keeps it (found for real:
   // a backup broker's password vanished from the exported file after any later save)
   CHECK(config::load(R"({"sta":{"backup":[{"ssid":"guest"}]},"mqtt":{"backup":[{"uri":"mqtt://10.0.0.5:1883","username":"u"},{"uri":"mqtt://10.0.0.6:1883","username":"u2","password":""}]}})", with_backups, out, problems)
