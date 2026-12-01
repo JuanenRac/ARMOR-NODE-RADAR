@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A request body sent drop by drop no longer keeps the panel mute:** besides the fifteen seconds without a byte, the whole body now has 20 s plus 1 s per KB. Not tried on a board.
 - **The help of the Overview page no longer speaks of ports,** which this node does not have, in eight languages.
 - **The web server task uses less of its stack:** the copies of the settings its requests make (more than a kilobyte each) are on the heap now, and a host check refuses a new one on the stack. Not tried on a board.
 
