@@ -87,3 +87,9 @@ if(Python3_FOUND)
   # the timer task never waits for the pins' lock: the end of a pulse is only marked there and applied by the polling task
   add_test(NAME gpio_timer COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_gpio_timer.py)
 endif()
+
+# the sign-in and set-up screens run in a made-up browser: nothing typed is lost when the language changes (skipped without Node.js)
+find_program(NODE_PROGRAM node)
+if(NODE_PROGRAM)
+  add_test(NAME login_panel COMMAND ${NODE_PROGRAM} ${CMAKE_CURRENT_SOURCE_DIR}/check_login_panel.mjs)
+endif()
