@@ -31,6 +31,7 @@ extern "C" {
 }
 #include "api_shared.hpp"
 #include "ble_provision.hpp"
+#include "gateway_rescue.hpp"
 #include "github_update.hpp"
 #include "clock_sync.hpp"
 #include "improv_serial.hpp"
@@ -184,6 +185,30 @@ extern "C" void app_main() {
   }
   armor::clocksync::start(settings);
   armor::improv_serial::start();   // Improv Wi-Fi over the USB cable (ESP Web Tools)
+  // A fixed address that is wrong: after a while with no answer from the gateway the set-up network opens beside it, and closes when the gateway is back (system.gateway_rescue).
+  if (network_ok) {
+    const armor::netplan::Plan rescue_plan = armor::netplan::plan_network(settings, true, armor::store::setup_code(), armor::store::mac_tail(), armor::store::mac_sum());
+    const bool on_cable = plan.layout == armor::netplan::Layout::kEthernet || plan.layout == armor::netplan::Layout::kEthernetBridgedAp || plan.layout == armor::netplan::Layout::kEthernetWithAp;
+    armor::gatewayrescue::Config rescue;
+    rescue.enabled = settings.gateway_rescue;
+    rescue.setup = setup;
+    rescue.dhcp = settings.ip.dhcp;
+    rescue.own_access_point = plan.ap.enabled;
+    rescue.station = !on_cable;
+    rescue.wired = on_cable;
+    rescue.after_s = settings.gateway_rescue_after_s;
+    rescue.ap.ssid = rescue_plan.ap.ssid;
+    rescue.ap.password = rescue_plan.ap.password;
+    rescue.ap.country = rescue_plan.ap.country;
+    rescue.ap.channel = rescue_plan.ap.channel;
+    rescue.ap.max_clients = rescue_plan.ap.max_clients;
+    rescue.ap.tx_power_dbm = rescue_plan.ap.tx_power_dbm;
+    rescue.has_ip = [] { return armor::network::status().has_ip; };
+    rescue.other_access_point = [] { return armor::network::status().ap_active; };
+    rescue.broker_connected = [] { return armor::mqtt_link::connected(); };
+    rescue.upload_running = [] { return armor::github_update::writing(); };
+    armor::gatewayrescue::start(rescue);
+  }
   const bool panel_ok = network_ok && armor::web::start(settings);
   armor::mqtt_link::start(settings);
   // The node's own perimeter engine and the events it tells the server (zones, tripwire lines, paths, a covered sensor, a sensor whose own Bluetooth is open...), kept in flash while the broker cannot be reached.

@@ -41,6 +41,7 @@ extern "C" {
 #include "core/serial_bridge.hpp"
 #include "core/zone_control.hpp"
 #include "core/gpio_logic.hpp"
+#include "core/fw_trust.hpp"
 #include "core/image_board.hpp"
 #include "core/json.hpp"
 #include "core/web_policy.hpp"
@@ -56,6 +57,7 @@ extern "C" {
 #include "sensor_bridge.hpp"
 #include "api_shared.hpp"
 #include "clock_sync.hpp"
+#include "gateway_rescue.hpp"
 #include "github_update.hpp"
 #include "network.hpp"
 #include "psram_mem.hpp"
@@ -491,7 +493,7 @@ esp_err_t put_config(httpd_req_t* r) {
       const json::Value* web = document.get("web");
       if (web != nullptr && web->is_object() && web->get("admin_sources") != nullptr) {
         const std::string wanted = web->string_or("admin_sources", "");
-        if (adminsrc::valid_list(wanted) && !adminsrc::allowed(source_of(r), wanted)) return send_error(r, 422, "would_lock_out");
+        if (adminsrc::valid_list(wanted) && !adminsrc::allowed(source_of(r), wanted) && !gatewayrescue::admits_source(source_of(r))) return send_error(r, 422, "would_lock_out");
       }
     }
   }
@@ -998,6 +1000,12 @@ esp_err_t post_ota(httpd_req_t* r) {
       if (board_decision == image_board::Decision::kWrongBoard) return send_error(r, 422, "wrong_board");
       return send_error(r, 422, "no_board_mark");
     }
+    if (board_settings.ota_require_sig) {   // security.ota_require_sig: the manifest of this image, signed with the key of the releases, in the header X-Armor-Signature
+      if (!fw_trust::manifest_signature_ok(description.project_name, board::kId, description.version, auth::to_hex(digest, sizeof digest), header(r, "X-Armor-Signature"))) {
+        ESP_LOGW(kTag, "firmware upload refused: no valid signature of its manifest in X-Armor-Signature (security.ota_require_sig)");
+        return send_error(r, 422, "bad_signature");
+      }
+    }
   }
   if (esp_ota_set_boot_partition(target) != ESP_OK) return send_error(r, 500, "ota_boot");
   ESP_LOGW(kTag, "firmware %s (%u bytes) installed in %s by \"%s\"; restarting", description.version, static_cast<unsigned>(total), target->label, who.user.c_str());
@@ -1330,7 +1338,7 @@ esp_err_t api_handler(httpd_req_t* r) {
   const int method = r->method;
   // The panel is for the house (or a VPN into it): a request from another network is refused, except the public look at the node's identity. A port opened by mistake on the router
   // therefore does not let the Internet try passwords here.
-  if (!(method == HTTP_GET && route == "session") && !adminsrc::allowed(source_of(r), settings_copy()->admin_sources)) return send_error(r, 403, "outside_network");
+  if (!(method == HTTP_GET && route == "session") && !adminsrc::allowed(source_of(r), settings_copy()->admin_sources) && !gatewayrescue::admits_source(source_of(r))) return send_error(r, 403, "outside_network");
   if (method == HTTP_GET) {
     if (route == "session") return get_session(r);
     if (route == "ota/progress") return get_ota_progress(r);

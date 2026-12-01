@@ -21,6 +21,7 @@
 #include "command_sig.hpp"
 #include "frame_capture.hpp"
 #include "admin_sources.hpp"
+#include "gateway_rescue.hpp"
 #include "json.hpp"
 #include "mqtt_tls.hpp"
 #include "net_text.hpp"
@@ -226,6 +227,10 @@ struct Settings {
   // Wrong passwords the whole node lets through in a minute, from all addresses and names together (auth::LoginThrottle). 30 is how the node has always behaved; 0 turns this limit off (the limit of
   // each address and each person stays); at most 120.
   int login_limit_per_minute = 30;
+  // With a fixed address and no answer from the gateway for `gateway_rescue_after_s` seconds, open the rescue Wi-Fi network (the set-up one, with its password) so that the address can be corrected,
+  // and close it when the gateway answers again (gateway_rescue.hpp). On: the other way back was the BOOT button, which erases everything.
+  bool gateway_rescue = true;
+  int gateway_rescue_after_s = gatewayrescue::kDefaultAfterS;
   // Keep the secrets this node stores (the passwords of its networks and users, tokens, keys, PINs) sealed in its flash (core/secret_seal.hpp). Off, as the node always was: they are readable text. Turning it on needs no
   // eFuse and does not encrypt the flash, so it does not protect against someone who reads the whole chip; the panel says so.
   bool seal_secrets = false;
@@ -234,6 +239,9 @@ struct Settings {
   // also refuses an image that carries no mark at all (an old image); turn it off to go back to a version that predates the marks.
   bool ota_check_board = true;
   bool ota_require_board_mark = true;
+  // A firmware uploaded by hand in the panel must come with the signature of its manifest (project, board, version and hash, made with the key of the releases) in the header X-Armor-Signature, and the
+  // node checks it with fw_trust::manifest_signature_ok before it boots the image, as it does with an update from GitHub. Off, as the node always was: the upload of an administrator is taken as it is.
+  bool ota_require_sig = false;
   // After a firmware the node downloaded was refused (wrong project, wrong version, not newer, bad signature, no way to boot it) the slot it was written to is erased at its first sector, so the
   // refused image cannot be started by a later fault. Off, as the node always was: the slot keeps what was written. The running slot is never touched.
   bool ota_invalidate_rejected = false;
@@ -688,6 +696,8 @@ inline void read_settings(const json::Value& document, Settings& s, Problems& pr
   if (const json::Value* system = document.get("system"); system != nullptr && system->is_object()) {
     read_int(*system, "auto_restart_hours", s.auto_restart_hours, 0, 48, "system.auto_restart_hours", problems);
     read_int(*system, "login_limit_per_minute", s.login_limit_per_minute, 0, 120, "system.login_limit_per_minute", problems);
+    read_bool(*system, "gateway_rescue", s.gateway_rescue, "system.gateway_rescue", problems);
+    read_int(*system, "gateway_rescue_after_s", s.gateway_rescue_after_s, gatewayrescue::kMinAfterS, gatewayrescue::kMaxAfterS, "system.gateway_rescue_after_s", problems);
     if (system->get("reader_idle_ms") != nullptr) {
       int idle = s.reader_idle_ms;
       read_int(*system, "reader_idle_ms", idle, 0, uartwake::kIdleMsMax, "system.reader_idle_ms", problems);
@@ -698,6 +708,7 @@ inline void read_settings(const json::Value& document, Settings& s, Problems& pr
     read_bool(*security, "seal_secrets", s.seal_secrets, "security.seal_secrets", problems);
     read_bool(*security, "ota_check_board", s.ota_check_board, "security.ota_check_board", problems);
     read_bool(*security, "ota_require_board_mark", s.ota_require_board_mark, "security.ota_require_board_mark", problems);
+    read_bool(*security, "ota_require_sig", s.ota_require_sig, "security.ota_require_sig", problems);
     read_bool(*security, "ota_invalidate_rejected", s.ota_invalidate_rejected, "security.ota_invalidate_rejected", problems);
     read_bool(*security, "control_require_sig", s.control_require_sig, "security.control_require_sig", problems);
     read_secret(*security, "command_key", s.command_key, "security.command_key", problems);
@@ -1028,8 +1039,8 @@ inline std::string to_json(const Settings& s, bool secrets) {
   w.key("web").begin_object().field("mode", to_text(s.web)).field("admin_sources", s.admin_sources).field("metrics_basic_over_http", s.metrics_basic_over_http).end_object();
   w.key("ui").begin_object().field("language", s.language).end_object();
   w.key("time").begin_object().field("ntp_enabled", s.time.ntp_enabled).field("ntp", s.time.ntp).field("zone", s.time.zone).end_object();
-  w.key("system").begin_object().field("auto_restart_hours", s.auto_restart_hours).field("login_limit_per_minute", s.login_limit_per_minute).field("reader_idle_ms", s.reader_idle_ms).end_object();
-  w.key("security").begin_object().field("seal_secrets", s.seal_secrets).field("ota_check_board", s.ota_check_board).field("ota_require_board_mark", s.ota_require_board_mark).field("ota_invalidate_rejected", s.ota_invalidate_rejected).field("control_require_sig", s.control_require_sig);
+  w.key("system").begin_object().field("auto_restart_hours", s.auto_restart_hours).field("login_limit_per_minute", s.login_limit_per_minute).field("gateway_rescue", s.gateway_rescue).field("gateway_rescue_after_s", s.gateway_rescue_after_s).field("reader_idle_ms", s.reader_idle_ms).end_object();
+  w.key("security").begin_object().field("seal_secrets", s.seal_secrets).field("ota_check_board", s.ota_check_board).field("ota_require_board_mark", s.ota_require_board_mark).field("ota_require_sig", s.ota_require_sig).field("ota_invalidate_rejected", s.ota_invalidate_rejected).field("control_require_sig", s.control_require_sig);
   if (secrets) w.field("command_key", s.command_key); else w.field("command_key_set", !s.command_key.empty());
   w.end_object();
   w.key("fusion").begin_object().field("merge_mm", s.fusion_merge_mm).end_object();
