@@ -188,6 +188,8 @@ static void test_settings_defaults_and_roundtrip() {
   CHECK(back.auto_restart_hours == 12 && back.login_limit_per_minute == 45 && back.reader_idle_ms == 250);
   CHECK(back.seal_secrets && !config::Settings{}.seal_secrets);   // written, read back, and off until it says otherwise
   CHECK(config::Settings{}.ota_check_board && config::Settings{}.ota_require_board_mark && back.ota_check_board && back.ota_require_board_mark);   // the board check of an upload is on until it says otherwise, and is written back
+  CHECK(!config::Settings{}.ota_require_sig && config::Settings{}.gateway_rescue && config::Settings{}.gateway_rescue_after_s == 300);   // a hand upload needs no signature and the rescue network is on until it says otherwise
+  CHECK(config::to_json(config::Settings{}, true).find("\"ota_require_sig\":false") != std::string::npos && config::to_json(config::Settings{}, true).find("\"gateway_rescue\":true,\"gateway_rescue_after_s\":300") != std::string::npos);
   CHECK(back.time.zone == "CET-1CEST,M3.5.0,M10.5.0/3" && back.time.ntp == "time.example.org" && !back.time.ntp_enabled);
   CHECK(back.pins.size() == 3 && back.pins[0].name == "garden_light" && back.pins[0].invert && back.pins[0].safe == config::SafeState::kOff && back.pins[0].link_timeout_s == 60);
   CHECK(back.pins[1].report == "open" && back.pins[1].pull == config::Pull::kUp && back.pins[2].scale == 0.0057 && back.pins[2].offset == -0.1);
@@ -350,6 +352,10 @@ static void test_settings_rejections() {
   CHECK(rejected(R"({"security":{"seal_secrets":"yes"}})", "security.seal_secrets", "invalid"));
   CHECK(rejected(R"({"security":{"ota_check_board":1}})", "security.ota_check_board", "invalid"));
   CHECK(rejected(R"({"security":{"ota_require_board_mark":"no"}})", "security.ota_require_board_mark", "invalid"));
+  CHECK(rejected(R"({"security":{"ota_require_sig":"on"}})", "security.ota_require_sig", "invalid"));
+  CHECK(rejected(R"({"system":{"gateway_rescue":"yes"}})", "system.gateway_rescue", "invalid"));
+  CHECK(rejected(R"({"system":{"gateway_rescue_after_s":119}})", "system.gateway_rescue_after_s", "range"));
+  CHECK(rejected(R"({"system":{"gateway_rescue_after_s":3601}})", "system.gateway_rescue_after_s", "range"));
   CHECK(rejected(R"({"system":{"reader_idle_ms":501}})", "system.reader_idle_ms", "range"));
   CHECK(rejected(R"({"system":{"reader_idle_ms":5}})", "system.reader_idle_ms", "range"));   // between 1 and 9 is neither polling (0) nor a sleep a task can keep
   CHECK(rejected(R"({"system":{"reader_idle_ms":-1}})", "system.reader_idle_ms", "range"));
