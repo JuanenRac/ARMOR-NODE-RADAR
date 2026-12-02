@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.8.1.8] - Sensor reader restart, safer web server, selectable address and backup networks
+
 - **A fixed address that gets no answer from the gateway opens the rescue network:** with `system.gateway_rescue` on (the default) and a fixed address, a node that hears nothing from its gateway (a ping, the gateway's answer to an address request, or its broker) for `system.gateway_rescue_after_s` seconds (300 by default, 120 to 3600) opens its set-up Wi-Fi network, with its password, so the address can be corrected; nothing is erased, and it closes when the gateway answers again and never under a firmware upload. The rule is shared with the other nodes and tested on a computer; the panel offers both settings in the eight languages. Nothing here has run on a board.
 - **A firmware uploaded by hand can be required to carry its signature:** the new setting `security.ota_require_sig` (off by default, as before) makes the upload in the panel refuse an image unless the header `X-Armor-Signature` holds the signature of its manifest (project, board, version and hash, made with the key of the releases), checked like an update from GitHub; the refusal is `422 bad_signature`. Panel text in the eight languages, host tests. Nothing here has run on a board.
 - **A reader of the sensors that stops answering is put right by a clean restart:** the task that reads the sensors tells the guard once in every turn of its loop, and a quarter of an hour of silence is handled like a task that is missing (the same minute of trouble, one clean restart, three an hour at most). It is not held against it while the node is paused or in standby or a restart is on its way, nor in the first minutes of a run. Tested on a computer; not tried on a board.
@@ -13,15 +15,10 @@ All notable changes to this project are documented here.
 - **Larger stacks for the tasks of the web server** (18 KB for HTTPS, 16 KB for HTTP, the sizes of the solar node, where the smaller ones overflowed on a board): a login or a save of the settings had the same sizes here. It takes up to 14 KB more of internal memory; not tried on a board.
 - **The help of the Overview page no longer speaks of ports,** which this node does not have, in eight languages.
 - **The web server task uses less of its stack:** the copies of the settings its requests make (more than a kilobyte each) are on the heap now, and a host check refuses a new one on the stack. Not tried on a board.
-
 - **Each backup Wi-Fi network and backup broker can be switched off** without losing it: its name, address and password stay saved (and in the copy of the settings), and the node does not try it or check it. What was already saved stays on. Tested on a computer; not tried on a board.
-
 - **Panel: the address of the node can be chosen on every board.** DHCP or a fixed address, mask, gateway and DNS on the *Network* page and, new, on the first screen (set-up). The panel says that it applies after a restart and how to get back to a node with a wrong address.
-
 - **An update from GitHub no longer erases the whole slot before the first byte:** each part is erased just before it is written, the other tasks get a turn between pieces, and an install that lasts more than 15 minutes is given up. Not tried on a board.
-
 - **The sign-in and set-up screens keep what is typed when the language changes:** user name, password, the ticks, the set-up code and the Wi-Fi of the first set-up were emptied by choosing another language. What was typed stays only in memory and is forgotten once the node has taken it. A shared test draws both screens in the eight languages. Not tried on a board.
-
 - **The Network page holds only the network** (connection, address, name, web access). The clock, Bluetooth, the periodic restart, the security of the node and the backup of the settings are on a new Configuration page, with its help topic, in the eight languages. Not tried on a board.
 
 ## [0.8.1.7] - Panel memory gate and request watch, UTF-8 tools and the current firmware base
