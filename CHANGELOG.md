@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The files a release publishes are checked as a node would read them, before and after publishing:** the firmware build shapes its images as a release (the image, its `.sha256` and its signature file) and reads them against the names the firmware builds, and a new workflow reads every published release by its public addresses: each image has its hash and its signature, the hash is that of the image, the image is of this project and version, and the signature verifies against the key the firmware trusts. A release that a node could not install now turns a run red instead of being found on a board. The shared check is `tools/ota_assets_check.py` of ARMOR-COMMON; the signature is signed locally, so a build can only check its shape.
+
 ## [0.8.1.8] - Sensor reader restart, safer web server, selectable address and backup networks
 
 - **A fixed address that gets no answer from the gateway opens the rescue network:** with `system.gateway_rescue` on (the default) and a fixed address, a node that hears nothing from its gateway (a ping, the gateway's answer to an address request, or its broker) for `system.gateway_rescue_after_s` seconds (300 by default, 120 to 3600) opens its set-up Wi-Fi network, with its password, so the address can be corrected; nothing is erased, and it closes when the gateway answers again and never under a firmware upload. The rule is shared with the other nodes and tested on a computer; the panel offers both settings in the eight languages. Nothing here has run on a board.
