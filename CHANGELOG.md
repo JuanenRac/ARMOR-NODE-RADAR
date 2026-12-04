@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.8.1.9] - Password eyes, checked release files and current shared base
+
 - **The answer over the USB cable (Improv) states the chip of the image:** the device information is taken from the build target of the shared firmware base instead of a fixed `ESP32-S3`. Rules tested on a computer; not tried on a board.
 - **The shared weak-signal rule and its tests are the current ones of the shared base** (`SignalWatch` in `core/link_watch.hpp`). This node keeps its own network code and does not use the rule: nothing changes in how it behaves.
 - **The generated reader of the messages is the current one from the shared base:** it knows the absent mark of a battery module and the list of absent modules of a stack, so the battery vectors of the shared contract pass again.
