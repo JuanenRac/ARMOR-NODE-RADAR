@@ -242,8 +242,8 @@ struct Settings {
   // A firmware uploaded by hand in the panel must come with the signature of its manifest (project, board, version and hash, made with the key of the releases) in the header X-Armor-Signature, and the
   // node checks it with fw_trust::manifest_signature_ok before it boots the image, as it does with an update from GitHub. Off, as the node always was: the upload of an administrator is taken as it is.
   bool ota_require_sig = false;
-  // After a firmware the node downloaded was refused (wrong project, wrong version, not newer, bad signature, no way to boot it) the slot it was written to is erased at its first sector, so the
-  // refused image cannot be started by a later fault. Off, as the node always was: the slot keeps what was written. The running slot is never touched.
+  // No longer used, and kept so that stored settings and what reads them stay as they are: an image that is refused, or whose writing was cut, is now always made unable to start
+  // (core/slot_trust.hpp).
   bool ota_invalidate_rejected = false;
   // The orders the server sends to this node itself (restart, pause, standby...) may need the signature of the server (command_sig.hpp). Off, as the node always was: any order of the broker is read.
   // On, only an order signed with command_key is read, and with no valid key every order is refused. command_key is the 64 hexadecimal digits of the node's `command_key` of the server (a secret like the passwords).
