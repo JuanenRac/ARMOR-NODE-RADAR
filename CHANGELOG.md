@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The other firmware slot is only started when its image is proved:** signed with the key of the releases for this board, or already run and confirmed on this node (shared firmware base, `core/slot_trust.hpp`). A copy of the running image carries its proof; an image that is refused, or whose download, upload or copy is cut, is always erased; neither order is taken while the running firmware is not confirmed. The setting `security.ota_invalidate_rejected` is still read but no longer does anything, and its box left the web panel. An image left in the other slot by an earlier firmware, with no record, is not started by hand. Tested on a computer; not tried on a board.
 - **Shared firmware base: large objects live in the heap** (the kept settings and the ring of the log), as in the touch panel, so a chip with external RAM keeps them there; a chip without it behaves as before.
 ## [0.8.1.9] - Password eyes, checked release files and current shared base
 
