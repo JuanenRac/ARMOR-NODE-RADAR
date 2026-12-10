@@ -21,14 +21,14 @@
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Language-C%2B%2B17-00599c.svg" alt="Language">
   <img src="https://img.shields.io/badge/Target-ESP32--S3-e7352c.svg" alt="Target">
-  <img src="https://img.shields.io/badge/Tests-29%20host%20programs-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-30%20host%20programs-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.8.1.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
 ---
 
-**Honesty check - what runs today:** The radar node's firmware runs on a real Waveshare ESP32-S3-ETH board with a radar and reports to the CM5 test bench, and its web panel and over-the-air updates are in use on it. The hardware-independent core (17,525 checks in 29 test programs: the decoders of the LD2450, the LD2461 and four presence sensors, the LD2450 command channel, the settings and their checks, the pin table, users and sessions, the network plan, the message serialiser whose output ARMOR-COMMON accepts, and the release and signature checks) is tested on a computer, the **web panel** is exercised in a real browser against a stand-in node, and the **firmware image builds** in the ESP-IDF 5.5.5 container. What is **not** proven yet: the LD2461 and presence-sensor decoders match only the worked examples of their manuals, with no module behind them; the signature check of the updates and the Bluetooth PIN pairing are proven on a computer with real signatures but not yet on the board; the radar command channel is unchecked against a module; and the panel's HTTPS certificate (made by the node itself) is untried in every browser.
+**Honesty check - what runs today:** The radar node's firmware runs on a real Waveshare ESP32-S3-ETH board with a radar and reports to the CM5 test bench, and its web panel and over-the-air updates are in use on it. The hardware-independent core (17,525 checks in 30 test programs: the decoders of the LD2450, the LD2461 and four presence sensors, the LD2450 command channel, the settings and their checks, the pin table, users and sessions, the network plan, the message serialiser whose output ARMOR-COMMON accepts, and the release and signature checks) is tested on a computer, the **web panel** is exercised in a real browser against a stand-in node, and the **firmware image builds** in the ESP-IDF 5.5.5 container. What is **not** proven yet: the LD2461 and presence-sensor decoders match only the worked examples of their manuals, with no module behind them; the signature check of the updates and the Bluetooth PIN pairing are proven on a computer with real signatures but not yet on the board; the radar command channel is unchecked against a module; and the panel's HTTPS certificate (made by the node itself) is untried in every browser.
 
 ---
 
@@ -40,7 +40,7 @@
 | Maturity | Established |
 | Role | Radar field node for ESP32-S3 (family: Field Nodes, parent: ARMOR-COMMON) |
 | Stack | C++17, ESP-IDF 5.5.5, ESP32-S3 |
-| Tests | 29 host programs and 8 Python checks (`ctest`) |
+| Tests | 30 host programs and 8 Python checks (`ctest`) |
 | Boards | Waveshare ESP32-S3-ETH (Ethernet) and ESP32-S3-WROOM-1 N16R8 (Wi-Fi only) |
 | Sensors | Up to 3 radars (LD2450, LD2461) or presence sensors per node, VEML7700 light sensor |
 | Runs on | Waveshare ESP32-S3-ETH or ESP32-S3-WROOM-1 N16R8; host tests on any computer |
@@ -58,7 +58,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Area | State | What it means here |
 |---|---|---|
 | Software | 🟢 | The firmware builds in the ESP-IDF 5.5.5 container and runs on a real ESP32-S3-ETH board. |
-| Tests | 🟢 | 17,525 checks in 29 host programs pass (`ctest`): the decoders, the settings, the pin table, the users, the network plan, the message serialiser and the release checks. |
+| Tests | 🟢 | 17,525 checks in 30 host programs pass (`ctest`): the decoders, the settings, the pin table, the users, the network plan, the message serialiser and the release checks. |
 | Protocols and data | 🟡 | The LD2450 runs on a real radar; the LD2461 and the four presence-sensor decoders only match the worked examples of their manuals, and the radar command channel is unchecked against a module. |
 | Interface | 🟡 | The web panel is in use on the board and is exercised in a real browser against a stand-in node; its HTTPS certificate, made by the node itself, is untried in every browser. |
 | Hardware | 🟠 | A real Waveshare ESP32-S3-ETH board with a radar reports to the CM5 test bench; no other sensor module is connected. |
@@ -93,7 +93,7 @@ Each line is one part of this repository and the light says how far it is today.
 * **Diagnostics without a cable:** after a start that was not clean (a crash, a watchdog, a sag of the supply, a failed allocation) the health report says why for ten minutes; a crash leaves its core dump to look at, download or erase from the panel; the stored settings are copied before every firmware install and recovered if an update damages them; and an administrator can ask the node, through the server, for a diagnostic package or its log with a one-time token.
 * **Adoption over HTTPS with a pinned certificate:** `tools/adopt_node.py` accepts `https://<address>` with `--fingerprint` (the SHA-256 of the node's certificate, checked on the very connection that carries the request) or `--show-fingerprint` to read it; it warns about plain HTTP and about a fleet file with a fixed address or host name, and the panel warns too when such a file is imported.
 * **The sensor reader waits for events instead of polling:** the reading task sleeps on the serial lines' event queues and drains everything that arrived, flushes a line that overflowed and counts overflows and errors per line; `system.reader_idle_ms` (100; 0 = the earlier 10 ms polling) sets how long it waits, and a queue that fails sends it back to polling by itself.
-* **Optional sealing of stored secrets:** off by default (`security.seal_secrets`, or the server's `nodes.nvs_encryption`). When on, the passwords, tokens, keys, PINs and password hashes the node stores are kept sealed with ChaCha20-Poly1305 and everything else stays readable; turning it on or off rewrites them with nothing lost, even if the node stops half-way. No eFuse is burned and the flash is not encrypted: the key lives in a partition of the same chip, so it does **not** protect against someone who holds the board, and a node installed before that partition existed keeps its secrets as they were until it is flashed with the new partition table.
+* **Sealing of stored secrets:** on by default on a node set up from now on (`security.seal_secrets`, or the server's `nodes.nvs_encryption`). When on, the passwords, tokens, keys, PINs and password hashes the node stores are kept sealed with ChaCha20-Poly1305 and everything else stays readable; turning it on or off rewrites them with nothing lost, even if the node stops half-way. No eFuse is burned and the flash is not encrypted: the key lives in a partition of the same chip, so it does **not** protect against someone who holds the board, and a node installed before that partition existed keeps its secrets as they were until it is flashed with the new partition table.
 
 ## 🧩 Role in A.R.M.O.R.
 
@@ -151,7 +151,7 @@ Captured on a test bench with made-up sample data and no real installation behin
 | A fake firmware from GitHub | An image is installed only with a matching SHA-256 and a valid Ed25519 signature made with the maintainer's key (`no_checksum`, `no_signature`, `bad_signature`, `checksum_mismatch`, `wrong_firmware`, `not_newer`, `version_mismatch` refuse it); a manual upload by an administrator is not checked: an explicit limit |
 | Hijacking the Bluetooth set-up | A 6-digit PIN derived from the set-up code, shown on the USB console and to an administrator; the phone must type it before writing settings; the set-up window lasts `CONFIG_ARMOR_BLE_SETUP_MINUTES` (10 by default, 1 to 120) |
 | A remote order that does harm | Two steps with a single-use token tied to that operation; only the server may write those topics to the broker; a pause lasts one hour at most; there is no factory reset, no erase and no deep sleep by remote order |
-| Stored secrets read by someone who has the board | Optional (off by default, switch `security.seal_secrets` or the server's `nodes.nvs_encryption`): ChaCha20-Poly1305 for passwords, tokens, keys, PINs and hashes. It does not encrypt the flash or burn an eFuse: the key is in a partition of the same chip, so it does not protect against whoever holds the board |
+| Stored secrets read by someone who has the board | On a new node (on by default on a node set up from now on, switch `security.seal_secrets` or the server's `nodes.nvs_encryption`): ChaCha20-Poly1305 for passwords, tokens, keys, PINs and hashes. It does not encrypt the flash or burn an eFuse: the key is in a partition of the same chip, so it does not protect against whoever holds the board |
 | The broker link in clear | Optional TLS (`mqtts://`) with the owner's own authority (PEM up to 2 KB) and a check of the name; off by default. The handshake has only run in host tests, not on a board |
 | A sensor's own Bluetooth | By default the node closes the Bluetooth of every LD sensor (it asks for no PIN); a transparent serial bridge to a computer opens only for a few minutes and only by an administrator |
 | Adopting a node on an untrusted network | `tools/adopt_node.py https://<address> --fingerprint <SHA-256>` checks the certificate on the same connection; it warns about plain HTTP and about fleet files with a fixed address |
@@ -186,7 +186,7 @@ Read [SECURITY.md](SECURITY.md) to report a vulnerability. There has been no ind
 | `system.login_limit_per_minute` | 30 (0-120) | Wrong passwords per minute before the panel locks sign-in for everyone (0 = no global limit); read and change it from Studio (a button on every node) or with `POST /api/v1/admin/nodes/settings`, where the panel login is used once and never kept |
 | `security.ota_check_board` | on | Refuse an uploaded firmware that was built for the other board (Wi-Fi or Ethernet); the image carries a mark of its board that the node reads while it arrives |
 | `security.ota_require_board_mark` | on | Also refuse an image that carries no board mark (an older firmware); turn it off to go back to a version made before the marks |
-| `security.control_require_sig` | off | When on, the node acts on the orders addressed to itself (restart, pause, wait...) only if the server signed them with the key of the node; with no valid key every order is refused |
+| `security.control_require_sig` | on | When on, the node acts on the orders addressed to itself (restart, pause, wait...) only if the server signed them with the key of the node; with no valid key every order is refused It applies once the node has a key. |
 | `security.command_key` | `""` | The key of the node, 64 hexadecimal digits (the `command_key` of `GET /api/v1/admin/nodes/<id>/token` of the server); a secret: it can be sealed and is never shown again |
 | `web.metrics_basic_over_http` | on | Whether `/metrics` also takes a name and password (HTTP Basic) over the plain port; off, they are taken only over HTTPS (the cookie of a session works on both) |
 
@@ -222,7 +222,7 @@ build/host/emit_samples | python tests/check_contract.py
 python -I tools/armor_ci_validate.py
 ```
 
-29 host test programs and 8 Python checks run under `ctest`, built with `-Werror`.
+30 host test programs and 8 Python checks run under `ctest`, built with `-Werror`.
 
 | Part | What it covers |
 |---|---|
