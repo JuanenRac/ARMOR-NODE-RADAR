@@ -186,10 +186,10 @@ static void test_settings_defaults_and_roundtrip() {
   CHECK(back.sta.backup.size() == 2 && back.sta.backup[0].ssid == "guest" && back.sta.backup[0].password == "guest-password" && back.sta.backup[1].ssid == "office");
   CHECK(back.mqtt.backup.size() == 1 && back.mqtt.backup[0].uri == "mqtt://10.0.0.5:1883" && back.mqtt.backup[0].username == "backup-user" && back.mqtt.backup[0].password == "backup-password");
   CHECK(back.auto_restart_hours == 12 && back.login_limit_per_minute == 45 && back.reader_idle_ms == 250);
-  CHECK(back.seal_secrets && !config::Settings{}.seal_secrets);   // written, read back, and off until it says otherwise
+  CHECK(back.seal_secrets && config::Settings{}.seal_secrets);   // written, read back, and on until it says otherwise
   CHECK(config::Settings{}.ota_check_board && config::Settings{}.ota_require_board_mark && back.ota_check_board && back.ota_require_board_mark);   // the board check of an upload is on until it says otherwise, and is written back
-  CHECK(!config::Settings{}.ota_require_sig && config::Settings{}.gateway_rescue && config::Settings{}.gateway_rescue_after_s == 300);   // a hand upload needs no signature and the rescue network is on until it says otherwise
-  CHECK(config::to_json(config::Settings{}, true).find("\"ota_require_sig\":false") != std::string::npos && config::to_json(config::Settings{}, true).find("\"gateway_rescue\":true,\"gateway_rescue_after_s\":300") != std::string::npos);
+  CHECK(config::Settings{}.ota_require_sig && config::Settings{}.sensitive_lock && config::Settings{}.gateway_rescue && config::Settings{}.gateway_rescue_after_s == 300);   // a hand upload needs a signature, HTTPS and the password; the rescue network is on
+  CHECK(config::to_json(config::Settings{}, true).find("\"ota_require_sig\":true,\"sensitive_lock\":true") != std::string::npos && config::to_json(config::Settings{}, true).find("\"gateway_rescue\":true,\"gateway_rescue_after_s\":300") != std::string::npos);
   CHECK(back.time.zone == "CET-1CEST,M3.5.0,M10.5.0/3" && back.time.ntp == "time.example.org" && !back.time.ntp_enabled);
   CHECK(back.pins.size() == 3 && back.pins[0].name == "garden_light" && back.pins[0].invert && back.pins[0].safe == config::SafeState::kOff && back.pins[0].link_timeout_s == 60);
   CHECK(back.pins[1].report == "open" && back.pins[1].pull == config::Pull::kUp && back.pins[2].scale == 0.0057 && back.pins[2].offset == -0.1);
@@ -990,14 +990,15 @@ static void test_ble_setting() {
   CHECK(!config::load(R"({"ble":{"passkey_mode":"fixed"}})", s, out, problems) && has_problem(problems, "ble.passkey_pin", "required"));
   problems.clear();
   CHECK(!config::load(R"({"ap":{"setup_password":"short"}})", s, out, problems) && has_problem(problems, "ap.setup_password", "invalid_key"));
-  // the signature of the orders to the node itself: off until asked for, the key is a secret that is never shown, and only a key of 64 hexadecimal digits is taken
+  // the signature of the orders to the node itself: asked for by default (it applies once there is a key), the key is a secret that is never shown, and only a key of 64 hexadecimal digits is taken
   const std::string order_key = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-  CHECK(!s.control_require_sig && s.command_key.empty() && config::to_json(s, false).find(R"("control_require_sig":false)") != std::string::npos);
+  CHECK(s.control_require_sig && s.command_key.empty() && config::to_json(s, false).find(R"("control_require_sig":true)") != std::string::npos);
   problems.clear();
   config::Settings signed_in;
   CHECK(config::load(std::string(R"({"security":{"control_require_sig":true,"command_key":")") + order_key + R"("}})", s, signed_in, problems) && signed_in.control_require_sig && signed_in.command_key == order_key);
   CHECK(config::to_json(signed_in, false).find(order_key) == std::string::npos && config::to_json(signed_in, false).find(R"("command_key_set":true)") != std::string::npos);
   CHECK(config::to_json(signed_in, true).find(std::string(R"("command_key":")") + order_key) != std::string::npos);
+  CHECK(config::to_json(signed_in, true, false).find(order_key) == std::string::npos && config::to_json(signed_in, true, false).find(R"("command_key")") == std::string::npos);   // a copy without it
   problems.clear();
   config::Settings cleared;
   CHECK(config::load(R"({"security":{"command_key_clear":true}})", signed_in, cleared, problems) && cleared.command_key.empty() && cleared.control_require_sig);

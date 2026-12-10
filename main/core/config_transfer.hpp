@@ -16,9 +16,9 @@ constexpr char kExportFormat[] = "armor-radar-config";
 constexpr int kExportSchema = 1;
 constexpr std::size_t kMaxImportBytes = 24 * 1024;
 
-inline std::string export_document(const Settings& settings, const std::string& firmware) {
+inline std::string export_document(const Settings& settings, const std::string& firmware, bool order_key = true) {
   json::Writer w;
-  w.begin_object().field("format", kExportFormat).field("schema", kExportSchema).field("firmware", firmware).key("config").raw(to_json(settings, true)).end_object();
+  w.begin_object().field("format", kExportFormat).field("schema", kExportSchema).field("firmware", firmware).key("config").raw(to_json(settings, true, order_key)).end_object();
   return w.str();
 }
 

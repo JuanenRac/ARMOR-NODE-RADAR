@@ -231,23 +231,26 @@ struct Settings {
   // and close it when the gateway answers again (gateway_rescue.hpp). On: the other way back was the BOOT button, which erases everything.
   bool gateway_rescue = true;
   int gateway_rescue_after_s = gatewayrescue::kDefaultAfterS;
-  // Keep the secrets this node stores (the passwords of its networks and users, tokens, keys, PINs) sealed in its flash (core/secret_seal.hpp). Off, as the node always was: they are readable text. Turning it on needs no
-  // eFuse and does not encrypt the flash, so it does not protect against someone who reads the whole chip; the panel says so.
-  bool seal_secrets = false;
+  // Keep the secrets this node stores (the passwords of its networks and users, tokens, keys, PINs) sealed in its flash (core/secret_seal.hpp). On for a node set up from now on; a node whose stored settings say off stays
+  // off. It needs no eFuse and does not encrypt the flash, so it does not protect against someone who reads the whole chip; the panel says so.
+  bool seal_secrets = true;
   // What an upload of a firmware image does about the board the image was built for (image_board.hpp). Both boards run the same project, so an image for the other one is
   // accepted by the project name alone; on the Ethernet board it would leave the node off the cable for good. On by default: an image that names another board is refused. The second one
   // also refuses an image that carries no mark at all (an old image); turn it off to go back to a version that predates the marks.
   bool ota_check_board = true;
   bool ota_require_board_mark = true;
   // A firmware uploaded by hand in the panel must come with the signature of its manifest (project, board, version and hash, made with the key of the releases) in the header X-Armor-Signature, and the
-  // node checks it with fw_trust::manifest_signature_ok before it boots the image, as it does with an update from GitHub. Off, as the node always was: the upload of an administrator is taken as it is.
-  bool ota_require_sig = false;
+  // node checks it with fw_trust::manifest_signature_ok before it boots the image, as it does with an update from GitHub. On by default; a node whose stored settings say off stays off.
+  bool ota_require_sig = true;
+  // A firmware upload, a change or copy of the firmware slot, the download of the settings and a change that loosens a protection need HTTPS and the password again (sensitive_lock.hpp).
+  bool sensitive_lock = true;
   // No longer used, and kept so that stored settings and what reads them stay as they are: an image that is refused, or whose writing was cut, is now always made unable to start
   // (core/slot_trust.hpp).
   bool ota_invalidate_rejected = false;
-  // The orders the server sends to this node itself (restart, pause, standby...) may need the signature of the server (command_sig.hpp). Off, as the node always was: any order of the broker is read.
-  // On, only an order signed with command_key is read, and with no valid key every order is refused. command_key is the 64 hexadecimal digits of the node's `command_key` of the server (a secret like the passwords).
-  bool control_require_sig = false;
+  // The orders the server sends to this node itself (restart, pause, standby...) are read only when signed with command_key (command_sig.hpp). On by default; it applies once the node has a
+  // key: without one there is nothing to check a signature with, and the orders are taken as the broker delivers them. command_key is the 64 hexadecimal digits of the node's `command_key`
+  // of the server (a secret like the passwords).
+  bool control_require_sig = true;
   std::string command_key;
   // How the task that reads the sensors waits for them (core/uart_wake.hpp): 0 looks at the serial lines every 10 ms, as the first versions did; 10 to 500 sleeps until a sensor sends
   // something and, when none does, at most this many milliseconds before it does its periodic work. 100 by default.
@@ -709,6 +712,7 @@ inline void read_settings(const json::Value& document, Settings& s, Problems& pr
     read_bool(*security, "ota_check_board", s.ota_check_board, "security.ota_check_board", problems);
     read_bool(*security, "ota_require_board_mark", s.ota_require_board_mark, "security.ota_require_board_mark", problems);
     read_bool(*security, "ota_require_sig", s.ota_require_sig, "security.ota_require_sig", problems);
+    read_bool(*security, "sensitive_lock", s.sensitive_lock, "security.sensitive_lock", problems);
     read_bool(*security, "ota_invalidate_rejected", s.ota_invalidate_rejected, "security.ota_invalidate_rejected", problems);
     read_bool(*security, "control_require_sig", s.control_require_sig, "security.control_require_sig", problems);
     read_secret(*security, "command_key", s.command_key, "security.command_key", problems);
@@ -978,7 +982,7 @@ inline void write_perimeter(json::Writer& w, const perimeter::Config& c) {
 }
 
 // `secrets`: true writes the passwords (for flash storage); false replaces them with "password_set" flags (for the panel).
-inline std::string to_json(const Settings& s, bool secrets) {
+inline std::string to_json(const Settings& s, bool secrets, bool order_key = true) {
   json::Writer w;
   w.begin_object();
   w.field("v", kVersion);
@@ -1040,8 +1044,10 @@ inline std::string to_json(const Settings& s, bool secrets) {
   w.key("ui").begin_object().field("language", s.language).end_object();
   w.key("time").begin_object().field("ntp_enabled", s.time.ntp_enabled).field("ntp", s.time.ntp).field("zone", s.time.zone).end_object();
   w.key("system").begin_object().field("auto_restart_hours", s.auto_restart_hours).field("login_limit_per_minute", s.login_limit_per_minute).field("gateway_rescue", s.gateway_rescue).field("gateway_rescue_after_s", s.gateway_rescue_after_s).field("reader_idle_ms", s.reader_idle_ms).end_object();
-  w.key("security").begin_object().field("seal_secrets", s.seal_secrets).field("ota_check_board", s.ota_check_board).field("ota_require_board_mark", s.ota_require_board_mark).field("ota_require_sig", s.ota_require_sig).field("ota_invalidate_rejected", s.ota_invalidate_rejected).field("control_require_sig", s.control_require_sig);
-  if (secrets) w.field("command_key", s.command_key); else w.field("command_key_set", !s.command_key.empty());
+  w.key("security").begin_object().field("seal_secrets", s.seal_secrets).field("ota_check_board", s.ota_check_board).field("ota_require_board_mark", s.ota_require_board_mark).field("ota_require_sig", s.ota_require_sig).field("sensitive_lock", s.sensitive_lock).field("ota_invalidate_rejected", s.ota_invalidate_rejected).field("control_require_sig", s.control_require_sig);
+  // The key that signs the orders is left out of a copy of the settings unless it was asked for with it: a document without the field leaves a node's own as it is.
+  if (!secrets) w.field("command_key_set", !s.command_key.empty());
+  else if (order_key) w.field("command_key", s.command_key);
   w.end_object();
   w.key("fusion").begin_object().field("merge_mm", s.fusion_merge_mm).end_object();
   write_perimeter(w, s.perimeter);

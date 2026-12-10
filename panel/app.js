@@ -39,17 +39,35 @@ const S = {
 };
 const isAdmin = () => S.session && S.session.role === "admin";
 
-async function api(method, path, body) {
+// What a session alone may not do - a firmware, the download of the settings, switching a protection off - needs the password again (the node answers "password_required"). It is asked
+// here, sent with that one request and not kept.
+function askPassword() {
+  return new Promise(resolve => {
+    const input = el("input", { type: "password", autocomplete: "current-password" });
+    const close = value => { over.remove(); resolve(value); };
+    const over = el("div", { class: "confirm-over" }, el("form", { class: "card", onsubmit: e => { e.preventDefault(); close(input.value); } },
+      el("p", {}, t("passwordAgain")), eyeRow(input),
+      el("div", { class: "actions" }, el("button", { type: "submit", class: "b primary" }, t("passwordConfirm")), el("button", { type: "button", class: "b", onclick: () => close("") }, t("passwordCancel")))));
+    document.body.appendChild(over);
+    input.focus();
+  });
+}
+
+async function api(method, path, body, password) {
   let response;
   try {
     response = await fetch("api/v1/" + path, {
       method, credentials: "same-origin",
-      headers: Object.assign({ "X-Requested-With": "armor" }, body !== undefined ? { "Content-Type": "application/json" } : {}),
+      headers: Object.assign({ "X-Requested-With": "armor" }, body !== undefined ? { "Content-Type": "application/json" } : {}, password ? { "X-Armor-Password": encodeURIComponent(password) } : {}),
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (error) { return { ok: false, status: 0, data: { error: "network" } }; }
   let data = {};
   try { data = await response.json(); } catch (error) { /* an empty answer */ }
+  if (data.error === "password_required" && !password) {
+    const typed = await askPassword();
+    if (typed) return api(method, path, body, typed);
+  }
   if (response.status === 401 && S.session && S.session.authenticated) { S.session.authenticated = false; start(); }
   return { ok: response.ok, status: response.status, data };
 }
@@ -149,7 +167,7 @@ function discard() { S.cfg = JSON.parse(S.saved); S.zones = {}; S.problems = {};
 // Exports the stored configuration (secrets included, like the flash itself) as a .json file: cloning the Wi-Fi, broker, radars and
 // pins of a bench node onto a batch of identical ones, without retyping any of it by hand.
 async function exportConfig() {
-  const r = await api("GET", "config/export");
+  const r = await api("GET", S.exportOrderKey ? "config/export?order_key=1" : "config/export");
   if (!r.ok) { S.message = { kind: "err", text: errorText(r.data.error) }; render(); return; }
   const blob = new Blob([JSON.stringify(r.data.config, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -392,6 +410,8 @@ function setupPage() {
       options: [[0, t("autoRestartNever")], [1, t("autoRestart1")], [2, t("autoRestart2")], [3, t("autoRestart3")], [4, t("autoRestart4")], [6, t("autoRestart6")], [12, t("autoRestart12")], [24, t("autoRestart24")], [48, t("autoRestart48")]] }),
       note(t("autoRestartNote"), "info"),
       field("loginLimit", "system.login_limit_per_minute", { type: "number", min: 0, max: 120 }), note(t("loginLimitNote"), "info"),
+      S.cfg.security && [S.cfg.security.sensitive_lock, S.cfg.security.ota_require_sig, S.cfg.security.seal_secrets, S.cfg.security.control_require_sig].includes(false) ? note(t("protectionsOff"), "warn") : null,
+      field("sensitiveLock", "security.sensitive_lock", { type: "checkbox" }), note(t("sensitiveLockNote"), "info"),
       field("sealSecrets", "security.seal_secrets", { type: "checkbox" }), note(t("sealSecretsNote"), "info"),
       field("otaCheckBoard", "security.ota_check_board", { type: "checkbox" }),
       field("otaRequireMark", "security.ota_require_board_mark", { type: "checkbox" }), note(t("otaBoardNote"), "info"),
@@ -399,6 +419,7 @@ function setupPage() {
       field("controlRequireSig", "security.control_require_sig", { type: "checkbox" }), field("commandKey", "security.command_key", { type: "password" }),
       field("readerIdle", "system.reader_idle_ms", { type: "number", min: 0, max: 500 }), note(t("readerIdleNote"), "info")),
     isAdmin() ? card(t("configBackupTitle"),
+      el("label", { class: "check" }, el("input", { type: "checkbox", checked: !!S.exportOrderKey, onchange: e => { S.exportOrderKey = e.target.checked; } }), t("exportOrderKey")),
       el("div", { class: "row" },
         el("button", { class: "b", tip: "exportConfig", onclick: exportConfig }, t("exportConfig")),
         el("label", { class: "b", tip: "importConfig" }, t("importConfig"), el("input", { type: "file", accept: "application/json", hidden: true, onchange: e => { if (e.target.files[0]) importConfig(e.target.files[0]); e.target.value = ""; } }))),
@@ -1038,10 +1059,21 @@ function usersPage() {
       } }, t("changePassword"))), !isAdmin() && usersMessage.text ? el("p", { class: "err" }, usersMessage.text) : null));
 }
 
-function uploadFirmware(file, progressBar, label, done) {
+async function uploadFirmware(file, signatureFile, progressBar, label, done) {
+  const security = (S.cfg && S.cfg.security) || {};
+  let password = "", signature = "";
+  if (signatureFile) signature = (await signatureFile.text()).trim();
+  else if (security.ota_require_sig !== false) { done({ ok: false, error: "signature_needed" }); return; }
+  if (security.sensitive_lock !== false) {
+    if (location.protocol !== "https:") { done({ ok: false, error: "https_required" }); return; }
+    password = await askPassword();
+    if (!password) { done({ ok: false, error: "password_required" }); return; }
+  }
   const request = new XMLHttpRequest();
   request.open("POST", "api/v1/ota");
   request.setRequestHeader("X-Requested-With", "armor");
+  if (password) request.setRequestHeader("X-Armor-Password", encodeURIComponent(password));
+  if (signature) request.setRequestHeader("X-Armor-Signature", signature);
   request.upload.onprogress = e => { if (e.lengthComputable) { const pct = Math.round(e.loaded * 100 / e.total); progressBar.style.width = pct + "%"; label.textContent = t("uploading", pct); } };
   request.onload = () => {
     let data = {};
@@ -1203,16 +1235,16 @@ function coredumpCard() {
 
 function updatePage() {
   const s = S.status;
-  const progress = el("i"), label = el("p", { class: "muted" }), file = el("input", { type: "file", accept: ".bin" });
+  const progress = el("i"), label = el("p", { class: "muted" }), file = el("input", { type: "file", accept: ".bin" }), signature = el("input", { type: "file", accept: ".sig2" });
   const logBox = el("pre", { class: "log", id: "log-box" }, S.log.text);
   const confirmBox = el("input", { placeholder: "RESET" });
   const result = el("p", { class: "muted" });
   return el("div", { class: "grid wide" },
     card(t("updateTitle"), s ? kv([[t("firmware"), s.version], [t("slot"), s.partition]]) : null, el("p", { class: "muted" }, t("updateHelp")),
-      el("label", { class: "field" }, el("span", {}, t("chooseFile")), file), el("div", { class: "progress" }, progress), label, result,
+      el("label", { class: "field" }, el("span", {}, t("chooseFile")), file), el("label", { class: "field" }, el("span", {}, t("signatureFile")), signature), el("div", { class: "progress" }, progress), label, result,
       el("div", { class: "actions" }, el("button", { class: "b primary", disabled: !isAdmin(), onclick: () => {
         if (!file.files[0]) return;
-        uploadFirmware(file.files[0], progress, label, r => {
+        uploadFirmware(file.files[0], signature.files[0], progress, label, r => {
           if (r.ok) { result.textContent = t("updateDone", r.version); S.rebooting = true; render(); setTimeout(() => { const wait = async () => { const q = await api("GET", "session"); if (q.ok) location.reload(); else setTimeout(wait, 2000); }; wait(); }, 6000); }
           else { result.textContent = errorText(r.error); result.className = "err"; }
         });

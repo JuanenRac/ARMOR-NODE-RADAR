@@ -207,10 +207,10 @@ std::string config_get_json() {
   return w.str();
 }
 
-std::string config_export_json() {
+std::string config_export_json(bool order_key) {
   const std::unique_ptr<config::Settings> s_held = settings_copy();
   const config::Settings& s = *s_held;
-  return config::export_document(s, version_text());
+  return config::export_document(s, version_text(), order_key);
 }
 
 std::string problems_json(const config::Problems& problems) {

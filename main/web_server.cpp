@@ -44,6 +44,7 @@ extern "C" {
 #include "core/fw_trust.hpp"
 #include "core/image_board.hpp"
 #include "core/json.hpp"
+#include "core/sensitive_lock.hpp"
 #include "core/web_policy.hpp"
 #include "core/ld2450_command.hpp"
 #include "core/radar_calibration.hpp"
@@ -473,12 +474,50 @@ esp_err_t get_config(httpd_req_t* r) {
   return send_json(r, 200, api::config_get_json());
 }
 
-// An admin's "download the whole configuration" - secrets included, the same document the flash keeps - to clone it onto an identical
-// board when setting up more than one.
+// The password of the signed-in administrator, asked again; wrong ones are counted like those of a login. False when an error was sent.
+bool same_password(httpd_req_t* r, const Who& who, const std::string& password) {
+  const std::uint32_t source = source_of(r), person = auth::user_key(who.user);
+  bool blocked = false;
+  {
+    std::lock_guard<std::mutex> guard(g_lock);
+    blocked = !g_throttle.allowed(source, now_ms()) || !g_user_throttle.allowed(person, now_ms());
+  }
+  if (blocked) { send_error(r, 429, "too_many_attempts"); return false; }
+  auth::Role role = auth::Role::kViewer;
+  const bool good = store::user_verify(who.user, password, role) && role == auth::Role::kAdmin;
+  {
+    std::lock_guard<std::mutex> guard(g_lock);
+    if (good) { g_throttle.success(source); g_user_throttle.success(person); }
+    else { g_throttle.failure(source, now_ms()); g_user_throttle.failure(person, now_ms()); }
+  }
+  if (!good) send_error(r, 403, "wrong_password");   // not 401: the session is still good
+  return good;
+}
+
+// What a session alone may not do (sensitive_lock.hpp): over HTTPS and with the password again, unless security.sensitive_lock is off. False when an error was sent.
+bool sensitive_gate(httpd_req_t* r, const Who& who) {
+  std::string password;
+  switch (sensitive::decide(settings_copy()->sensitive_lock, is_tls(r), header(r, sensitive::kPasswordHeader), password)) {
+    case sensitive::Verdict::kOpen: return true;
+    case sensitive::Verdict::kNeedsHttps: send_error(r, 403, "https_required"); return false;
+    case sensitive::Verdict::kNeedsPassword: send_error(r, 403, "password_required"); return false;
+    case sensitive::Verdict::kCheckPassword: break;
+  }
+  return same_password(r, who, password);
+}
+
+// The download of the settings. The key that signs the orders of the server is in it only when asked for (?order_key=1).
 esp_err_t get_config_export(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, false)) return ESP_OK;
-  return send_json(r, 200, api::config_export_json());
+  if (!sensitive_gate(r, who)) return ESP_OK;
+  bool order_key = false;
+  char query[48];
+  if (httpd_req_get_url_query_str(r, query, sizeof query) == ESP_OK) {
+    char value[4];
+    order_key = httpd_query_key_value(query, "order_key", value, sizeof value) == ESP_OK && std::strcmp(value, "1") == 0;
+  }
+  return send_json(r, 200, api::config_export_json(order_key));
 }
 
 esp_err_t put_config(httpd_req_t* r) {
@@ -490,6 +529,13 @@ esp_err_t put_config(httpd_req_t* r) {
   {
     json::Value document;
     if (json::parse(body, document) && document.is_object()) {
+      // Switching a protection off (or replacing the key of the orders) needs the same lock as what it protects.
+      sensitive::Protections on;
+      {
+        const std::unique_ptr<config::Settings> held = settings_copy();
+        on = {held->sensitive_lock, held->ota_require_sig, held->control_require_sig, false};
+      }
+      if (sensitive::loosens(document, on) && !sensitive_gate(r, who)) return ESP_OK;
       const json::Value* web = document.get("web");
       if (web != nullptr && web->is_object() && web->get("admin_sources") != nullptr) {
         const std::string wanted = web->string_or("admin_sources", "");
@@ -854,6 +900,7 @@ image_board::Verdict slot_board_verdict(const esp_partition_t* slot) {
 esp_err_t post_ota_switch(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  if (!sensitive_gate(r, who)) return ESP_OK;
   if (!github_update::begin_manual_write()) return send_error(r, 409, "ota_busy");   // the slot is being written by an upload, an installation or a copy
   struct Release { ~Release() { github_update::end_manual_write(); } } release;
   if (github_update::on_probation()) return send_error(r, 409, "on_probation");   // the other slot is the way back
@@ -890,6 +937,7 @@ esp_err_t get_ota_copy(httpd_req_t* r) {
 esp_err_t post_ota_copy(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  if (!sensitive_gate(r, who)) return ESP_OK;
   if (github_update::on_probation()) return send_error(r, 409, "on_probation");
   if (!github_update::start_copy()) return send_error(r, 409, "ota_busy");
   ESP_LOGW(kTag, "copy of the running firmware to the other slot, started by \"%s\"", who.user.c_str());
@@ -953,6 +1001,7 @@ esp_err_t get_log(httpd_req_t* r) {
 esp_err_t post_ota(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  if (!sensitive_gate(r, who)) return ESP_OK;
   const node_control::UploadGuard upload_guard;   // the node does not restart, pause or go to standby in the middle of an upload
   const std::size_t total = r->content_len;
   if (total < 100 * 1024 || total > kMaxFirmware) return send_error(r, 413, "bad_size");
