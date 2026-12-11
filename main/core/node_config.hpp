@@ -25,6 +25,7 @@
 #include "json.hpp"
 #include "mqtt_tls.hpp"
 #include "net_text.hpp"
+#include "store_check.hpp"
 #include "node_id.hpp"
 #include "perimeter_config.hpp"
 #include "stored_load.hpp"
@@ -199,6 +200,8 @@ struct Clock {
 };
 
 struct Settings {
+  // The question to the server's store of firmware packages ("firmware_store": the switch, off by default, the address of the server and the node's token; see core/store_check.hpp).
+  store_check::Setup firmware_store;
   std::string node_id;
   std::string node_name;
   Uplink uplink = board::kHasEthernet ? Uplink::kEthernet : Uplink::kWifi;   // the board's own way in until the panel says otherwise
@@ -485,6 +488,7 @@ inline void read_perimeter(const json::Value& p, perimeter::Config& c, Problems&
 inline void read_settings(const json::Value& document, Settings& s, Problems& problems) {
   using namespace detail;
   if (!document.is_object()) { bad(problems, "", "invalid"); return; }
+  store_check::read_setup(document, s.firmware_store, [&](const std::string& path, const char* code) { bad(problems, path, code); });
   if (const json::Value* node = document.get("node"); node != nullptr && node->is_object()) {
     read_text(*node, "id", s.node_id, kMaxNodeIdLength, "node.id", problems);
     read_text(*node, "name", s.node_name, 48, "node.name", problems);
@@ -954,6 +958,7 @@ inline Problems validate(const Settings& s) {
   std::vector<int> frequencies;
   for (const MappedPin& pin : s.pins) if (pin.mode == PinMode::kPwm && std::find(frequencies.begin(), frequencies.end(), pin.freq_hz) == frequencies.end()) frequencies.push_back(pin.freq_hz);
   if (frequencies.size() > 4) bad(problems, "pins", "too_many_pwm_freq");
+  store_check::check_setup(s.firmware_store, [&](const std::string& path, const char* code) { detail::bad(problems, path, code); });
   return problems;
 }
 
@@ -1053,6 +1058,7 @@ inline std::string to_json(const Settings& s, bool secrets, bool order_key = tru
   write_perimeter(w, s.perimeter);
   w.key("sensor_security").begin_object().field("bluetooth_off", s.sensor_bluetooth_off).end_object();
   w.key("capture").begin_object().field("enabled", s.capture_enabled).field("frames", s.capture_frames).end_object();
+  store_check::write_setup(w, s.firmware_store, secrets);
   w.end_object();
   return w.str();
 }

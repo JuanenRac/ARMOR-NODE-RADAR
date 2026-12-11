@@ -58,6 +58,7 @@ const config = {
   },
   web: { mode: "both" },
   ui: { language: "en" },
+  firmware_store: { check: false, url: "", token_set: false },
 };
 const bridge = { active: false, sensor: 0, baud: 0, until: 0, by: "" };
 const live = { garden_light: { on: false, percent: 0, value: 0, has_value: false }, gate_contact: { on: true, percent: 0, value: 0, has_value: false }, battery: { on: false, percent: 0, value: 12.61, has_value: true } };
@@ -248,6 +249,8 @@ const server = createServer(async (request, response) => {
   if (method === "POST" && route === "ota/copy") { if (!needAdmin()) return; return json(response, 200, { ok: true, started: true }); }
   if (method === "GET" && route === "ota/copy") { if (!needAdmin()) return; return json(response, 200, { state: "done", done: 1, total: 1, error: "", version: "0.0.3" }); }
   if (method === "POST" && route === "time") { if (!needAdmin()) return; return json(response, 200, { ok: true }); }
+  if (method === "POST" && route === "store/check") { if (!needAdmin()) return; return json(response, 200, { ok: true, started: false }); }   // the question to the server's store of firmware packages (asked only on request)
+  if (method === "GET" && route === "store/check") return json(response, 200, { asking: false, state: config.firmware_store.check ? "up_to_date" : "off" });
   if (method === "POST" && route === "ota/check") { if (!needAdmin()) return; return json(response, 200, { ok: true, started: true }); }   // the look for a release is started, then asked about
   if (method === "GET" && route === "ota/check") { if (!needAdmin()) return; return json(response, 200, { ok: true, current_version: "0.2.3", latest_version: "9.9.9", update_available: true }); }
   if (method === "POST" && route === "ota/install") { if (!needAdmin()) return; return json(response, 200, { ok: true, started: true }); }

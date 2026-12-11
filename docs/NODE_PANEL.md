@@ -110,6 +110,8 @@ partition, when the hash is not the published one, when the signature does not v
 is not the release's or is not newer than the one that runs, or when the address is not the repository's own release address; a release without those files is not offered. The
 upload by hand needs none of it (it is the administrator's own act).
 
+*Firmware and log → Newer version on the server* asks the server's store of firmware packages whether it keeps a version newer than the one that runs for this node's type and board. It is off by default (`firmware_store.check`), it asks only when the button is pressed (never on a timer), over HTTPS to `firmware_store.url`, trusting only the certificate authority kept for the broker (`mqtt.ca_pem`) and carrying the node's token (`firmware_store.token`, sealed like the other secrets and never shown, logged or put in the diagnostic package). It only tells "version X available" (in RAM, also in `firmware_store` of the status): nothing is downloaded or installed from the answer, and a version is offered only when it is strictly newer by the comparison made on the node. Routes: `POST /api/v1/store/check` starts the question, `GET /api/v1/store/check` says how it stands.
+
 ## Security notes
 
 * Passwords are stored as PBKDF2-HMAC-SHA256 with a random salt (10 000 rounds); sessions are random tokens in an `HttpOnly`,
