@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The shared firmware base follows the contract of the server alerts:** the wire check of the messages knows the new cases; `firmware_base.lock` and the shared files are the ones written by `sync_firmware_base.py` of ARMOR-COMMON. Not tried on a board.
 - The README files were regenerated: the figures and the descriptions follow the code.
 - **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
 
