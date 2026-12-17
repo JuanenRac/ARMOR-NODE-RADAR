@@ -153,3 +153,20 @@ can read two for one person.
 * Studio links to a node's panel by the address the node publishes (a private address: it opens from the same network, not from the Internet); the panel is not proxied through the server.
 
 Where the setup code and the Bluetooth PIN come from, which image gives which kind of code and how to read it: [SETUP_CODE.md](SETUP_CODE.md).
+
+## Partition table with 5 MB slots, and the first installation by cable
+
+The flash (16 MB) is divided so that the two application slots are 5 MB each (they were 3 MB) and the rest has room to grow: settings store `nvs` 128 KB at 0x9000, `otadata` 0x29000,
+`phy_init` 0x2b000, `nvs_keys` 0x2c000, core dump 256 KB at 0x30000, `ota_0` at 0x70000, `ota_1` at 0x570000 and a data reserve `storage` (5.5 MB at 0xa70000, not mounted by any code).
+The table is `partitions.csv`, shared by the nodes (see the base in ARMOR-COMMON); the code never assumes the size of a slot: it reads it from the partition and refuses an image that is
+bigger with `image_too_big_for_slot` before anything is written.
+
+The offsets of the first table (3 MB slots) are different, so an update over the air cannot move them: a node changes to this table only by cable, once, in this order:
+
+1. Save the settings from the panel (the export of the settings, `config/export`).
+2. Erase the flash: `python -m esptool --chip esp32s3 -p COMx erase_flash`.
+3. Write the complete image (boot loader, partition table and application in one file, the `dist/<name>.bin` that `tools/build_node.sh` makes, or the `-complete.bin` of a release) at address 0:
+   `python -m esptool --chip esp32s3 -p COMx write_flash 0x0 <image>.bin`.
+4. Do the first set-up again and import the saved settings in the panel. The secrets that the node keeps sealed are sealed again with the new key, which the node makes by itself the first time it needs it.
+
+A node that still has the old table keeps working and takes updates over the air as long as the image fits its 3 MB slots; a bigger image is refused with `image_too_big_for_slot`.
