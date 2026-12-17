@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The task-stack guard follows the shared base:** its table knows the `mqtt-pace` task, and the base marker of the node says so.
 - **The two application slots are 5 MB (were 3 MB) and the partition table has room to grow:** settings store 128 KB, core dump 256 KB, `ota_0` and `ota_1` of 5 MB each and a data reserve up to the end of the 16 MB flash (`partitions.csv`, shared with the other nodes). The panel upload and the update from GitHub no longer carry a fixed limit: the size of the slot is read from the partition and an image that does not fit is refused with `image_too_big_for_slot` (told in the panel in eight languages, with the size of the slots in the help of the update). The offsets move, so the first installation of this table is by cable with the complete image on an erased flash, after saving the settings with `config/export` and importing them again; the steps are in the documentation. A node that keeps the old table still takes an update over the air that fits its 3 MB slots.
 
 - **The shared update code can also install an image that does not come from GitHub** (`sync_firmware_base.py` of ARMOR-COMMON); only the panel uses it. Not tried on a board.
