@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - what the task that reads the sensors does when its serial lines wake it, instead of looking at them every few milliseconds. Pure: tested on a computer.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // The serial driver can tell a task that bytes arrived (an event on a queue). The reader task sleeps on the three queues together and wakes when a sensor has sent something, or when
 // the idle time has passed (the periodic work of the task: the presence devices, the frame-rate window, the statistics). This file holds the decisions that do not need a chip:

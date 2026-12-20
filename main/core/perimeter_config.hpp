@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - the settings of the node's own perimeter engine: zones, tripwire lines, entry paths and the rules around them. Pure.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // The server keeps judging the targets of every node (its dwell time, its ignore zones, its profiles); this engine is the part that runs on the node itself, next to the sensors: it
 // still sees a perimeter when the broker cannot be reached, it counts what crosses a line, and it tells the server what happened in a few words (events) instead of a stream of targets.

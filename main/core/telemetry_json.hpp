@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - serialisation of the message contract (telemetry and health).
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // Produces exactly the payloads ARMOR-COMMON publishes as JSON Schemas:
 //   telemetry: {"node_id","timestamp_ms","lux","targets":[{"sensor_id","track_id","x_mm","y_mm","speed_mm_s"}]}

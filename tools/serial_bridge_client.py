@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ARMOR-NODE-RADAR - the other end of the node's transparent serial bridge to a sensor.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 The node can hand the serial line of one sensor (1 to 3) to an administrator for a few minutes (docs/SENSORS.md, "The serial bridge"): the bytes written here go to the sensor and the bytes the
 sensor sends come back, and the node understands none of it. This tool is the PC side of it, with three uses:

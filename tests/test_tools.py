@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """Tests of ARMOR-NODE-RADAR's bench tools (python -m unittest discover tests)."""
 import importlib.util
 import pathlib

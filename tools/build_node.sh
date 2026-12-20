@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ARMOR-NODE-RADAR - builds the firmware of one node in the official ESP-IDF container.
-# Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #
 #   tools/build_node.sh generic                # the UNIVERSAL image for the default board (s3-eth): no node's data inside, writes dist/generic-s3-eth.bin
 #   tools/build_node.sh generic s3-wifi        # the same firmware for an ESP32-S3-WROOM-1 N16R8 board with no Ethernet, writes dist/generic-s3-wifi.bin

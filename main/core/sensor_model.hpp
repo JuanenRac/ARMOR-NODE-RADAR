@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - the millimetre-wave sensors a node's serial ports can carry, and what each one is.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // Two kinds. A TRACKER reports where the targets are (x, y): the LD2450 and the LD2461. They feed the perimeter's tracks, so the server and
 // Studio see them as radars. A PRESENCE sensor reports whether someone is there and how far (the LD2410, LD2412, LD2410S and MR24HPC1): it

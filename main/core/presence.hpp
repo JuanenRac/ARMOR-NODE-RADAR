@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - the presence sensors: the HLK-LD2410 (B and C), LD2412, LD2410S and the Seeed MR24HPC1.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // Sources (ARMOR's sensors folder): "HLK-LD2410C serial communication protocol" V1.00 and the LD2410B's; "HLK-LD2412 serial communication protocol"
 // V1.05; "HLK-LD2410S user manual" V1.2, section 5; "MR24HPC1 user manual" V1.5, section 7. The worked examples of the documents are tests

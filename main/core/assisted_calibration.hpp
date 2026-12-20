@@ -2,7 +2,7 @@
 // reads where it sees them, and the heading (yaw) and the position (offset) of the radar are worked out from that, instead of being guessed. Pure: tested on a computer with a simulated
 // radar. Nothing is applied by itself: the result is shown, and a person copies it into the radar's settings (radars[].yaw_deg, offset_x_mm, offset_y_mm).
 // The convention is the one of radar_calibration.hpp: shared = R(yaw) * raw + offset, with the yaw counted counter-clockwise.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #pragma once
 #include <cmath>
 #include <cstdlib>

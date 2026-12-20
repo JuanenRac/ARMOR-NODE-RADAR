@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - the node's link to the broker: the clock, the health message, the radar telemetry and the mapped pins' topics.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // What it does, as before: it publishes an "online" health message every heartbeat, with an MQTT last will that says "offline", and
 // telemetry at most five times a second once the network, the clock, an ambient-light value and at least one radar that is really

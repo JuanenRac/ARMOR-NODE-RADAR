@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - host tests of the assisted alignment (main/core/assisted_calibration.hpp) against a simulated radar of known heading and position.
-// No radar was used. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// No radar was used. Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #include <cmath>
 #include <cstdio>
 #include <vector>

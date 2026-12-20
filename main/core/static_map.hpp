@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - suppression of static reflectors learned during an explicit calibration.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // A fence post or a metal door reflects the same echo every frame. Suppressing
 // "anything that does not move" would hide a person standing still, so the map

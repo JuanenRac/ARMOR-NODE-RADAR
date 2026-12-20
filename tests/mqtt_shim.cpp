@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - tests/mqtt_shim.cpp: the real framing, decoding and message code of the node as a program for a computer, for the MQTT shim of ARMOR-SIMULATOR.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 //   mqtt_shim <node-id>      standard input, one chunk of the radar serial stream per line:  timestamp_ms <TAB> lux <TAB> hex-of-bytes
 //                            standard output, one message per line:                          topic <TAB> payload

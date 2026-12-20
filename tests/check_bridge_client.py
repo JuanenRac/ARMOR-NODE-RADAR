@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """Checks tools/serial_bridge_client.py against a node made up for the test: the login, the session, the token on every exchange, the limits of an exchange, the capture, the TCP door of this computer
 and the hexadecimal reader. Nothing leaves this computer.
 

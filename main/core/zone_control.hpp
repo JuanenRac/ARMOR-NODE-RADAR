@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - the orders a zone of the perimeter engine takes from the server, and the armed state. Pure: tested on a computer.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // A zone of the engine is a device of the server like a mapped output is: it reports `{"on":true}` on armor/device/<node>/<zone>/state and takes its orders on armor/device/<node>/<zone>/set, in the
 // words a pin takes (on, off, toggle, true, false, 1, 0, or {"on":true}). The server's own devices and automations therefore switch it with nothing new: a window contact that opens turns an

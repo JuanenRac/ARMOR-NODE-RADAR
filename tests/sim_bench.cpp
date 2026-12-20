@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - tests/sim_bench.cpp: the driver of the simulation bench. The serial stream of the HLK-LD2450 modules goes through the real framer and decoder.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // It is built from the core files of the firmware, on a computer, and fed by ARMOR-SIMULATOR (python -m armor_simulator.node_bench) with the buses of the equipment, spoiled
 // on purpose. Nothing here has run on a board.

@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - the logic of the mapped pins: commands from the server, debouncing, the fall-back to a safe state, topics and reports.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // A pin the operator maps in the panel becomes a device of A.R.M.O.R.'s device layer (ARMOR-SERVER, armor/device/...): it reports
 // its state as a small JSON object of canonical fields ({"on":true}, {"triggered":false}, {"battery":12.6}) and, if it is an output,

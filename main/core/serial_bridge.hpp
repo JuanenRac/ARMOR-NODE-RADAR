@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - the rules of the transparent serial bridge to one sensor. Pure: tested on a computer.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // The manufacturers' tools for a PC (the configuration tools of the sensors, and their flashing tools) speak to a sensor over a serial cable. The bridge lets an administrator use them through the
 // node: the node's serial port to the sensor is handed to a session, the bytes the tool writes go to the sensor and the bytes the sensor sends go back, and the node understands none of it (it does not
