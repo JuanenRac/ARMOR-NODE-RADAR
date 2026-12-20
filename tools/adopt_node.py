@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ARMOR-NODE-RADAR - adopts a freshly flashed node over the network: administrator, name, broker identity and the settings every node shares.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 With the universal image (tools/build_node.sh generic) every board is the same until it is adopted. For a handful of nodes the panel is
 enough; for many, this tool does what the panel would, the same way for each:

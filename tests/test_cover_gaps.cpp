@@ -1,6 +1,6 @@
 // ARMOR-NODE-RADAR - host tests for the small tables that the other tests never reached: every name of an event and of a refusal, every layout of the network, every
 // setting of the light sensor and the text a presence sensor gives the server.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #include <cstdio>
 #include <set>
 #include <string>

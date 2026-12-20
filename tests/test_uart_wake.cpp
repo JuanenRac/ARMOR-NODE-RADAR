@@ -1,6 +1,6 @@
 // ARMOR-NODE-RADAR - host tests for the way the reader task waits for its serial lines (main/core/uart_wake.hpp): what each event asks for, how long the task may sleep, and a
 // made-up sensor line played against the old polling and the new waiting, with a stall of the task in the middle (a write to the flash stops it for a while).
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #include <cstdint>
 #include <cstdio>
 

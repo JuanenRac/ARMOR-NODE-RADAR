@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ARMOR-NODE-RADAR - makes the fleet secret and the files that use it (once).
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
     python tools/make_fleet.py
 

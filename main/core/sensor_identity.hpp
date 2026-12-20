@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - who a sensor is: its firmware, its Bluetooth address and whether its own Bluetooth is open. Pure: tested on a computer.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // Sources: the command documents of the family (LD2450 manual 1.03 sections 2.2.6, 2.2.10 and 2.2.11; LD2410 protocol V1.00 sections 2.2.8, 2.2.12 and 2.2.13; LD2412 protocol V1.05
 // sections 2.2.15, 2.2.19 and 2.2.20; LD2410S protocol V1.00 sections 2.2.2 and 2.2.6; MR24HPC1 manual V1.5 "Information inquiry"), and what other people who ran the sensors for

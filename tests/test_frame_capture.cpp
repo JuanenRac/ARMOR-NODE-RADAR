@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - host tests of the capture of the radar frames (main/core/frame_capture.hpp) and of its settings: the ring is bounded, off by default, keeps only radar frames, and its text is what
-// tools/frames_to_fixture.py reads. No radar was used. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// tools/frames_to_fixture.py reads. No radar was used. Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #include <cstdio>
 #include <string>
 

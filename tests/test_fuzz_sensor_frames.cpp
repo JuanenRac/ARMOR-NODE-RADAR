@@ -1,6 +1,6 @@
 // ARMOR-NODE-RADAR - host tests with a fixed seed: the readers of what the radar modules send (the LD2450 frames and the LD2461 frames, and the framers that cut them out of the serial stream) must
 // never crash, never accept a damaged frame and never turn a value no real module could report into a track, whatever arrives on the serial line.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #include <cstdint>
 #include <cstdio>
 #include <vector>

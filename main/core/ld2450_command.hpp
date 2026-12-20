@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - the command channel of the HLK-LD2450: builds the configuration commands and reads their acknowledgements.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // SOURCE AND STATUS. The report frame (ld2450.hpp) is written from Hi-Link's Instruction manual V1.00. The command channel is NOT in
 // that manual: it is Hi-Link's separate serial-communication document for the module, which is not among the documents available

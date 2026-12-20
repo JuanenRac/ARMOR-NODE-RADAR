@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - closing the Bluetooth of the sensors themselves. Pure: tested on a computer with a fake sensor.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // An LD2450, LD2410 or LD2412 has a Bluetooth radio of its own that is ON from the factory and asks for no PIN and no pairing: anybody near the node with the manufacturer's phone app can
 // read the sensor and change its filters. The manual gives the way out: in configuration mode send 0x00A4 with the value 0x0000, restart the sensor with 0x00A3, and read the state back with

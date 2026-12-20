@@ -3,7 +3,7 @@
 #   1. the callback of the pulse timer (it runs on the timer task, which serves every other timer of the node) takes the lock that the polling task holds during its sweep;
 #   2. the polling task no longer applies the end of a pulse, so an output would stay on;
 #   3. a new command no longer forgets an end of pulse that was marked but not applied.
-# Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 from __future__ import annotations
 
 import re

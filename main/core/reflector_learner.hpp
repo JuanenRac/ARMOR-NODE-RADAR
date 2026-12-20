@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - learns where the static reflectors of a yard are, and suggests exclusion zones for them. Pure: tested on a computer.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // A metal gate, a ventilation grille or a ceiling fan makes the radar report a target that never moves. The operator starts a learning run with the area empty (a few minutes); the learner counts,
 // in a map of 80 x 80 cells of 10 cm (8 m by 8 m, x from -4 m to +4 m, y from 0 to 8 m), the frames in which a still target was in each cell. The cells that held one in a good part of the run are

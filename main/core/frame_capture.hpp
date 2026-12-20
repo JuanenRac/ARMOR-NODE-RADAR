@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - the capture of the radar frames: the last frames a radar sent, kept in a small ring in memory and handed to the installer as a text file for tools/frames_to_fixture.py. Pure: tested on a computer.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // Off by default (capture.enabled). While it is off nothing is kept and no memory is held. When it is on the ring holds the last `frames` frames (8 to 200, 60 by default); the oldest one goes when a new
 // one comes, and a counter says how many went. The ring never grows past that: it is allocated whole when the capture is turned on and freed when it is turned off.

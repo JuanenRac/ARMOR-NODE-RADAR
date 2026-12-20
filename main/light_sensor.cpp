@@ -1,5 +1,5 @@
 // ARMOR-NODE-RADAR - the ambient-light reading of the node (VEML7700 over I2C).
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #include "light_sensor.hpp"
 
 #include <atomic>
