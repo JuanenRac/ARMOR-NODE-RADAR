@@ -3,6 +3,8 @@
 All notable changes to this project are documented here.
 
 ## [Unreleased]
+
+## [0.8.2.3] - Clock step fix, larger firmware slots and more host tests
 ### Added
 
 - **Host tests of the exact limits and of the failures of four small rules:** the drop that counts as a Wi-Fi jam (the limit itself, the readings outside -1 to -120 dBm, a link that is down, the run that ends a jam), the pet filter (the limits of distance and energy, an unknown energy, a reading that is not valid), the offline ring (the thirty-message limit, the size of a topic and a payload, a damaged copy changing one byte or cut at any length, a count above the limit) and when a radar counts as silent. Tested on a computer; nothing was tried on a board.
