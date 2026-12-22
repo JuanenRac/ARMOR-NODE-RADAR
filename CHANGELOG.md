@@ -10,6 +10,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **A clock that goes back no longer makes a radar look silent:** the time since the last frame was an unsigned subtraction that wrapped to a huge number when the clock read earlier than the last frame; it now counts as no time passed. Host test added; nothing was tried on a board.
+
 - The name and e-mail of the author are now in the file headers and at the start of the README.
 - **The workflow that fetches the other repositories tries a failed clone again:** up to three attempts with a short wait, so a network hiccup no longer turns the run red.
 
