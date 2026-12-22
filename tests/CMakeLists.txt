@@ -41,6 +41,8 @@ add_executable(test_task_beat test_task_beat.cpp)
 # how long a web request may take to bring its body, and reading away what a refused request left
 add_executable(test_body_guard test_body_guard.cpp)
 add_executable(test_diag test_diag.cpp)
+# the exact limits and the failures of the jam rule, the pet filter, the offline ring and the radar health
+add_executable(test_limits test_limits.cpp)
 
 add_executable(test_image_board test_image_board.cpp)
 add_executable(test_image_board_alt test_image_board.cpp)
@@ -75,6 +77,7 @@ add_test(NAME control COMMAND test_control ${CMAKE_CURRENT_SOURCE_DIR}/../../ARM
 add_test(NAME wire COMMAND test_wire ${CMAKE_CURRENT_SOURCE_DIR}/../../ARMOR-COMMON/conformance/wire_cases.tsv)
 add_test(NAME wire_full COMMAND test_wire_full ${CMAKE_CURRENT_SOURCE_DIR}/../../ARMOR-COMMON/conformance/wire_full_cases.tsv)
 add_test(NAME diag COMMAND test_diag)
+add_test(NAME limits COMMAND test_limits)
 add_test(NAME image_board COMMAND test_image_board)
 add_test(NAME image_board_alt COMMAND test_image_board_alt)
 
