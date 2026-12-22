@@ -3,18 +3,19 @@
 All notable changes to this project are documented here.
 
 ## [Unreleased]
-
 ### Added
 
 - **Host tests of the exact limits and of the failures of four small rules:** the drop that counts as a Wi-Fi jam (the limit itself, the readings outside -1 to -120 dBm, a link that is down, the run that ends a jam), the pet filter (the limits of distance and energy, an unknown energy, a reading that is not valid), the offline ring (the thirty-message limit, the size of a topic and a payload, a damaged copy changing one byte or cut at any length, a count above the limit) and when a radar counts as silent. Tested on a computer; nothing was tried on a board.
 
 ### Changed
 
+- **The workflow that fetches the other repositories tries a failed clone again:** up to three attempts with a short wait, so a network hiccup no longer turns the run red.
+
 - **A clock that goes back no longer makes a radar look silent:** the time since the last frame was an unsigned subtraction that wrapped to a huge number when the clock read earlier than the last frame; it now counts as no time passed. Host test added; nothing was tried on a board.
+
 - **The code files carry the header of authorship:** the name of the repository and the path of the file, the author with the mail and the licence, in the comment style of each language (comments only, no change of behaviour).
 
 - The name and e-mail of the author are now in the file headers and at the start of the README.
-- **The workflow that fetches the other repositories tries a failed clone again:** up to three attempts with a short wait, so a network hiccup no longer turns the run red.
 
 - **The task-stack guard follows the shared base:** its table knows the `mqtt-pace` task, and the base marker of the node says so.
 - **The two application slots are 5 MB (were 3 MB) and the partition table has room to grow:** settings store 128 KB, core dump 256 KB, `ota_0` and `ota_1` of 5 MB each and a data reserve up to the end of the 16 MB flash (`partitions.csv`, shared with the other nodes). The panel upload and the update from GitHub no longer carry a fixed limit: the size of the slot is read from the partition and an image that does not fit is refused with `image_too_big_for_slot` (told in the panel in eight languages, with the size of the slots in the help of the update). The offsets move, so the first installation of this table is by cable with the complete image on an erased flash, after saving the settings with `config/export` and importing them again; the steps are in the documentation. A node that keeps the old table still takes an update over the air that fits its 3 MB slots.
