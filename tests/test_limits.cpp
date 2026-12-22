@@ -222,6 +222,11 @@ static void test_radar_health_edges() {
   RadarHealth strict(0);
   strict.frame_ok(2, 5);
   CHECK(strict.state(2, 5) == RadarState::kReporting && strict.state(2, 6) == RadarState::kSilent);
+  // A clock that goes back (now before the last frame) is read as no time passed, not as a huge silence from an unsigned wrap.
+  RadarHealth back(3000);
+  back.frame_ok(1, 50000);
+  CHECK(back.state(1, 49999) == RadarState::kReporting && back.state(1, 0) == RadarState::kReporting);
+  CHECK(back.state(1, 53000) == RadarState::kReporting && back.state(1, 53001) == RadarState::kSilent);
   // The counters are 32 bits and add up whole; a count of zero bytes changes nothing and a missing buffer is ignored.
   RadarHealth counts;
   counts.bytes_received(3, 0);

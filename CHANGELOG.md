@@ -3,12 +3,17 @@
 All notable changes to this project are documented here.
 
 ## [Unreleased]
-
 ### Added
 
 - **Host tests of the exact limits and of the failures of four small rules:** the drop that counts as a Wi-Fi jam (the limit itself, the readings outside -1 to -120 dBm, a link that is down, the run that ends a jam), the pet filter (the limits of distance and energy, an unknown energy, a reading that is not valid), the offline ring (the thirty-message limit, the size of a topic and a payload, a damaged copy changing one byte or cut at any length, a count above the limit) and when a radar counts as silent. Tested on a computer; nothing was tried on a board.
 
 ### Changed
+
+- **The workflow that fetches the other repositories tries a failed clone again:** up to three attempts with a short wait, so a network hiccup no longer turns the run red.
+
+- **A clock that goes back no longer makes a radar look silent:** the time since the last frame was an unsigned subtraction that wrapped to a huge number when the clock read earlier than the last frame; it now counts as no time passed. Host test added; nothing was tried on a board.
+
+- **The code files carry the header of authorship:** the name of the repository and the path of the file, the author with the mail and the licence, in the comment style of each language (comments only, no change of behaviour).
 
 - The name and e-mail of the author are now in the file headers and at the start of the README.
 

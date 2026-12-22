@@ -63,7 +63,11 @@ class RadarHealth {
   RadarState state(std::uint8_t radar, std::uint64_t now_ms) const {
     if (!valid(radar)) return RadarState::kNoData;
     const RadarCounters& counters = counters_[radar - 1];
-    if (counters.frames > 0) return now_ms - counters.last_frame_ms > silent_after_ms_ ? RadarState::kSilent : RadarState::kReporting;
+    // A clock that went back (now before the last frame) counts as no time passed: an unsigned subtraction would wrap to a huge gap.
+    if (counters.frames > 0) {
+      const std::uint64_t gap = now_ms >= counters.last_frame_ms ? now_ms - counters.last_frame_ms : 0;
+      return gap > silent_after_ms_ ? RadarState::kSilent : RadarState::kReporting;
+    }
     return counters.bytes > 0 ? RadarState::kGarbled : RadarState::kNoData;
   }
 
