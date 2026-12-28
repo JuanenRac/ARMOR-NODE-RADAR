@@ -27,14 +27,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Language-C%2B%2B17-00599c.svg" alt="Language">
   <img src="https://img.shields.io/badge/Target-ESP32--S3-e7352c.svg" alt="Target">
-  <img src="https://img.shields.io/badge/Tests-31%20host%20programs-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-32%20host%20programs-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.8.2.3-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
 ---
 
-**诚实性检查 - 今天真正能运行的部分：** 雷达节点的固件运行在带雷达的真实 Waveshare ESP32-S3-ETH 板上，向 CM5 测试台报告，其网页面板和无线更新也在该板上使用。与硬件无关的核心（31 个测试程序中的 17,525 项检查：LD2450、LD2461 和四种存在传感器的解码器、LD2450 命令通道、设置及其检查、引脚表、用户和会话、网络方案、ARMOR-COMMON 接受其输出的消息序列化器，以及版本和签名检查）在计算机上测试，**网页面板**已在真实浏览器中对照替身节点验证，**固件镜像**可在 ESP-IDF 5.5.5 容器中构建。**尚未**证明的是：LD2461 和存在传感器的解码器只与其手册中的示例吻合，背后没有真实模块；更新的签名检查和带 PIN 的蓝牙配对已在计算机上用真实签名验证，但尚未在板上验证；雷达命令通道没有对照真实模块检查；面板的 HTTPS 证书（由节点自己生成）没有在所有浏览器中试过。
+**诚实性检查 - 今天真正能运行的部分：** 雷达节点的固件运行在带雷达的真实 Waveshare ESP32-S3-ETH 板上，向 CM5 测试台报告，其网页面板和无线更新也在该板上使用。与硬件无关的核心（32 个测试程序中的 17,525 项检查：LD2450、LD2461 和四种存在传感器的解码器、LD2450 命令通道、设置及其检查、引脚表、用户和会话、网络方案、ARMOR-COMMON 接受其输出的消息序列化器，以及版本和签名检查）在计算机上测试，**网页面板**已在真实浏览器中对照替身节点验证，**固件镜像**可在 ESP-IDF 5.5.5 容器中构建。**尚未**证明的是：LD2461 和存在传感器的解码器只与其手册中的示例吻合，背后没有真实模块；已在板上从 GitHub 完成过一次签名更新，也已用手机通过蓝牙设置过节点；雷达命令通道没有对照真实模块检查；面板的 HTTPS 证书（由节点自己生成）没有在所有浏览器中试过。
 
 ---
 
@@ -46,7 +46,7 @@ GPL-3.0-or-later - see LICENSE
 | 成熟度 | 成熟 |
 | 角色 | ESP32-S3 雷达现场节点（家族：Field Nodes，上级：ARMOR-COMMON） |
 | 技术栈 | C++17, ESP-IDF 5.5.5, ESP32-S3 |
-| 测试 | 31 个主机程序和 8 项 Python 检查（`ctest`） |
+| 测试 | 32 个主机程序和 8 项 Python 检查（`ctest`） |
 | 电路板 | Waveshare ESP32-S3-ETH（以太网）和 ESP32-S3-WROOM-1 N16R8（仅 Wi-Fi） |
 | 传感器 | 每个节点最多 3 台雷达（LD2450、LD2461）或存在传感器，以及 VEML7700 光传感器 |
 | 运行位置 | Waveshare ESP32-S3-ETH 或 ESP32-S3-WROOM-1 N16R8；主机测试可在任何计算机上运行 |
@@ -64,12 +64,12 @@ GPL-3.0-or-later - see LICENSE
 | 领域 | 状态 | 在这里的含义 |
 |---|---|---|
 | 软件 | 🟢 | 固件可在 ESP-IDF 5.5.5 容器中构建，并在真实的 ESP32-S3-ETH 板上运行。 |
-| 测试 | 🟢 | 31 个主机程序中的 17,525 项检查通过（`ctest`）：解码器、设置、引脚表、用户、网络方案、消息序列化器和版本检查。 |
-| 协议与数据 | 🟡 | LD2450 已在真实雷达上运行；LD2461 和四种人体存在传感器的解码器只与其手册中的示例一致，雷达命令通道尚未对照模块检查。 |
+| 测试 | 🟢 | 32 个主机程序中的 17,525 项检查通过（`ctest`）：解码器、设置、引脚表、用户、网络方案、消息序列化器和版本检查。 |
+| 协议与数据 | 🟡 | LD2450 已在真实雷达上运行，周界、人体存在检测和报警均正常；LD2461 和四种人体存在传感器的解码器只与其手册中的示例一致，雷达命令通道尚未对照 LD2450 以外的模块检查。 |
 | 界面 | 🟡 | 网页面板已在板子上使用，并在真实浏览器中对模拟节点做过测试；由节点自己生成的 HTTPS 证书尚未在所有浏览器中试过。 |
-| 硬件 | 🟠 | 一块真实的 Waveshare ESP32-S3-ETH 板带着雷达向 CM5 测试台上报；没有连接其他传感器模块。 |
-| 安全 | 🟠 | 蓝牙 PIN 配对和更新签名检查已在电脑上用真实签名证明，但尚未在板子上验证；没有经过独立审查。 |
-| 更新 | 🟠 | 空中更新已在板子上使用；签名更新的检查尚未在板子上运行过。 |
+| 硬件 | 🟡 | 一块装有 LD2450 雷达的真实 Waveshare ESP32-S3-ETH 电路板向 CM5 测试台上报数据，周界、人体存在检测和报警均正常，手机上也可看到；未连接其他传感器模块。 |
+| 安全 | 🟠 | 已用手机通过蓝牙设置过节点，并在板上完成过签名更新；没有经过独立审查。 |
+| 更新 | 🟠 | 空中更新已在板子上使用，包括一次来自 GitHub 的签名更新。 |
 | 集成 | 🟠 | 板子的消息送达 CM5 测试台上的服务器，同样的消息也被 ARMOR-COMMON 的共享模式和一致性向量接受。仅在测试台上见过，尚未在实际安装中使用。 |
 | 文档 | 🟢 | 八种语言和更新日志均为最新。 |
 
@@ -228,7 +228,7 @@ build/host/emit_samples | python tests/check_contract.py
 python -I tools/armor_ci_validate.py
 ```
 
-`ctest` 运行 31 个主机测试程序和 8 个 Python 检查；主机程序使用 `-Werror` 构建。
+`ctest` 运行 32 个主机测试程序和 8 个 Python 检查；主机程序使用 `-Werror` 构建。
 
 | 部分 | 覆盖内容 |
 |---|---|
@@ -302,12 +302,12 @@ ARMOR-NODE-RADAR/
 **目前已知的限制**
 
 * LD2461 和存在传感器的解码器只与手册中的示例相符，没有真实模块；命令通道只对 LD2450 验证过。
-* 更新的签名校验和蓝牙 PIN 配对已在计算机上用真实签名验证，但尚未在电路板上验证；与代理的 TLS 握手尚未在电路板上运行。
-* 健康报告和服务器控制尚未在电路板上运行；周界引擎从未配合传感器运行；面板自己的 HTTPS 证书未在所有浏览器中试过；Wi-Fi 电路板没有实物（只有以太网电路板）。
+* 来自 GitHub 的签名更新、用手机通过蓝牙设置以及与代理的加密连接（mqtts）已在台架的真实设备上试过。
+* 健康报告和来自 Studio 的指令已在台架上的节点上使用过；面板自带的 HTTPS 证书未在任何浏览器中试过；Wi-Fi 版没有实体电路板（只有以太网版）。
 
 **下一步**
 
-* 用真实传感器和 CM5 测试台运行周界引擎、健康报告和控制命令；在电路板上试验与代理的 TLS 连接和签名更新。
+* 在浏览器中检查面板自带的 HTTPS 证书，并试验其他传感器模块。
 
 ## 🌍 语言
 
@@ -323,7 +323,7 @@ README 和文本提供英语、西班牙语、法语、意大利语、德语、�
 * **[ARMOR-NODE-ELECTRICAL](https://github.com/JuanenRac/ARMOR-NODE-ELECTRICAL)** - 电气节点：电表、电网读数的消息和切换规则
 * **[ARMOR-NODE-ALARM](https://github.com/JuanenRac/ARMOR-NODE-ALARM)** - 报警节点与面板：防区、布防、延时、警笛和 PIN，可配合服务器也可独立使用
 * **[ARMOR-NODE-HMI](https://github.com/JuanenRac/ARMOR-NODE-HMI)** - 触摸面板：壁挂屏幕上的系统状态、布防与确认，以及语音助手的所在
-* **[ARMOR-NODE-SOLAR-HMI](https://github.com/JuanenRac/ARMOR-NODE-SOLAR-HMI)** - 太阳能触摸屏：按 ARMOR-SERVER 掌握的情况显示电池和逆变器（可在真实电路板上运行；网络更新尚未在板上试过）
+* **[ARMOR-NODE-SOLAR-HMI](https://github.com/JuanenRac/ARMOR-NODE-SOLAR-HMI)** - 太阳能触摸屏：按 ARMOR-SERVER 掌握的情况显示电池和逆变器（可在真实电路板上运行）
 * **[ARMOR-NETWORK](https://github.com/JuanenRac/ARMOR-NETWORK)** - 本地网络：其设备、互联网以及变化
 * **[ARMOR-SERVER](https://github.com/JuanenRac/ARMOR-SERVER)** - 中央协调器：遥测、报警、设备、太阳能读数和摄像头
 * **[ARMOR-STUDIO](https://github.com/JuanenRac/ARMOR-STUDIO)** - 网页控制台：摄像头、雷达、报警、太阳能以及 2D/3D 场地设计器

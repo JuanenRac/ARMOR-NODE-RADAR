@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **Tried on the bench:** a signed update from GitHub, setting up a node from a phone over Bluetooth, orders from Studio and the health report; the README, the manifest and the panel page say so.
+- **What has been proven on real hardware:** the manifest says bench evidence; perimeter, presence, alarm and the phone view are stated as working with a real LD2450.
+
+### Changed
+
 - **The pictures of the web panel are taken again:** they showed an earlier version of the panel; they are the real panel over made-up data.
 
 ## [0.8.2.3] - Clock step fix, larger firmware slots and more host tests
