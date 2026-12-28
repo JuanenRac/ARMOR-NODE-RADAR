@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Controllo di onestà - cosa funziona oggi:** Il firmware del nodo radar gira su una vera scheda Waveshare ESP32-S3-ETH con un radar e riferisce al banco di prova CM5, e il suo pannello web e gli aggiornamenti via etere vi sono in uso. Il nucleo indipendente dall'hardware (17,525 controlli in 32 programmi di test: i decodificatori dell'LD2450, dell'LD2461 e di quattro sensori di presenza, il canale di comando dell'LD2450, le impostazioni e i loro controlli, la tabella dei pin, utenti e sessioni, il piano di rete, il serializzatore di messaggi la cui uscita è accettata da ARMOR-COMMON, e i controlli di versione e firma) è provato su un computer, il **pannello web** è stato esercitato in un vero browser contro un nodo sostitutivo e l'**immagine del firmware si compila** nel contenitore ESP-IDF 5.5.5. Ciò che **non** è ancora provato: i decodificatori dell'LD2461 e dei sensori di presenza corrispondono solo agli esempi svolti dei loro manuali, senza un modulo dietro; il controllo della firma degli aggiornamenti e l'abbinamento Bluetooth con PIN sono provati su computer con firme vere ma non ancora sulla scheda; il canale di comando del radar non è verificato con un modulo diverso dall'LD2450; e il certificato HTTPS del pannello (fatto dal nodo stesso) non è provato in tutti i browser.
+**Controllo di onestà - cosa funziona oggi:** Il firmware del nodo radar gira su una vera scheda Waveshare ESP32-S3-ETH con un radar e riferisce al banco di prova CM5, e il suo pannello web e gli aggiornamenti via etere vi sono in uso. Il nucleo indipendente dall'hardware (17,525 controlli in 32 programmi di test: i decodificatori dell'LD2450, dell'LD2461 e di quattro sensori di presenza, il canale di comando dell'LD2450, le impostazioni e i loro controlli, la tabella dei pin, utenti e sessioni, il piano di rete, il serializzatore di messaggi la cui uscita è accettata da ARMOR-COMMON, e i controlli di versione e firma) è provato su un computer, il **pannello web** è stato esercitato in un vero browser contro un nodo sostitutivo e l'**immagine del firmware si compila** nel contenitore ESP-IDF 5.5.5. Ciò che **non** è ancora provato: i decodificatori dell'LD2461 e dei sensori di presenza corrispondono solo agli esempi svolti dei loro manuali, senza un modulo dietro; sulla scheda è stato fatto un aggiornamento firmato da GitHub e un nodo è stato configurato dal telefono via Bluetooth; il canale di comando del radar non è verificato con un modulo diverso dall'LD2450; e il certificato HTTPS del pannello (fatto dal nodo stesso) non è provato in tutti i browser.
 
 ---
 
@@ -68,8 +68,8 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 | Protocolli e dati | 🟡 | L'LD2450 funziona con un radar reale, con perimetro, presenza e allarme funzionanti; i decodificatori dell'LD2461 e dei quattro sensori di presenza corrispondono solo agli esempi dei loro manuali e il canale di comando del radar non è stato verificato con un modulo diverso dall'LD2450. |
 | Interfaccia | 🟡 | Il pannello web è in uso sulla scheda e provato in un browser reale contro un nodo simulato; il suo certificato HTTPS, creato dal nodo stesso, non è stato provato in tutti i browser. |
 | Hardware | 🟡 | Una vera scheda Waveshare ESP32-S3-ETH con un radar LD2450 invia i dati al banco di prova CM5, e perimetro, presenza e allarme funzionano, visti anche sul telefono; nessun altro modulo sensore è collegato. |
-| Sicurezza | 🟠 | L'abbinamento con PIN Bluetooth e il controllo della firma degli aggiornamenti sono provati su un computer con firme reali ma non ancora sulla scheda; non c'è stata una revisione indipendente. |
-| Aggiornamenti | 🟠 | Gli aggiornamenti via etere sono in uso sulla scheda; il controllo degli aggiornamenti firmati non vi è ancora stato eseguito. |
+| Sicurezza | 🟠 | Un nodo è stato configurato dal telefono via Bluetooth e sulla scheda è stato fatto un aggiornamento firmato; non c'è stata una revisione indipendente. |
+| Aggiornamenti | 🟠 | Gli aggiornamenti via etere sono in uso sulla scheda, compreso un aggiornamento firmato da GitHub. |
 | Integrazione | 🟠 | I messaggi della scheda arrivano al server del banco di prova CM5 e gli stessi messaggi sono accettati dagli schemi condivisi e dai vettori di conformità di ARMOR-COMMON. Visto solo sul banco di prova, non in un'installazione. |
 | Documentazione | 🟢 | Otto lingue e il registro delle modifiche sono aggiornati. |
 
@@ -302,12 +302,12 @@ ARMOR-NODE-RADAR/
 **Limiti noti oggi**
 
 * I decodificatori LD2461 e di presenza coincidono solo con gli esempi dei loro manuali, senza modulo dietro; il canale dei comandi è stato verificato solo con l'LD2450.
-* La verifica della firma degli aggiornamenti e l'abbinamento Bluetooth con PIN sono dimostrati su un computer con firme reali ma non ancora sulla scheda; l'handshake TLS con il broker non è girato su una scheda.
-* Il rapporto di salute e il controllo dal server non sono girati sulla scheda; il certificato HTTPS del pannello non è stato provato in nessun browser; la variante Wi-Fi non ha una scheda fisica (esiste solo quella Ethernet).
+* Gli aggiornamenti firmati da GitHub, la configurazione dal telefono via Bluetooth e il collegamento cifrato col broker (mqtts) sono stati provati su hardware reale al banco.
+* Il rapporto di salute e i comandi da Studio sono stati usati con nodi al banco; il certificato HTTPS del pannello non è stato provato in nessun browser; la variante Wi-Fi non ha una scheda fisica (esiste solo quella Ethernet).
 
 **Prossimi passi**
 
-* Provare il rapporto di salute e i comandi di controllo con il banco di prova CM5; provare sulla scheda il collegamento TLS con il broker e l'aggiornamento firmato.
+* Controllare nei browser il certificato HTTPS del pannello e provare gli altri moduli sensore.
 
 ## 🌍 Lingue
 

@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Honesty check - what runs today:** The radar node's firmware runs on a real Waveshare ESP32-S3-ETH board with a radar and reports to the CM5 test bench, and its web panel and over-the-air updates are in use on it. The hardware-independent core (17,525 checks in 32 test programs: the decoders of the LD2450, the LD2461 and four presence sensors, the LD2450 command channel, the settings and their checks, the pin table, users and sessions, the network plan, the message serialiser whose output ARMOR-COMMON accepts, and the release and signature checks) is tested on a computer, the **web panel** is exercised in a real browser against a stand-in node, and the **firmware image builds** in the ESP-IDF 5.5.5 container. What is **not** proven yet: the LD2461 and presence-sensor decoders match only the worked examples of their manuals, with no module behind them; the signature check of the updates and the Bluetooth PIN pairing are proven on a computer with real signatures but not yet on the board; the radar command channel is unchecked against a module other than the LD2450; and the panel's HTTPS certificate (made by the node itself) is untried in every browser.
+**Honesty check - what runs today:** The radar node's firmware runs on a real Waveshare ESP32-S3-ETH board with a radar and reports to the CM5 test bench, and its web panel and over-the-air updates are in use on it. The hardware-independent core (17,525 checks in 32 test programs: the decoders of the LD2450, the LD2461 and four presence sensors, the LD2450 command channel, the settings and their checks, the pin table, users and sessions, the network plan, the message serialiser whose output ARMOR-COMMON accepts, and the release and signature checks) is tested on a computer, the **web panel** is exercised in a real browser against a stand-in node, and the **firmware image builds** in the ESP-IDF 5.5.5 container. What is **not** proven yet: the LD2461 and presence-sensor decoders match only the worked examples of their manuals, with no module behind them; a signed update from GitHub has been done on the board and a node has been configured from the phone over Bluetooth; the radar command channel is unchecked against a module other than the LD2450; and the panel's HTTPS certificate (made by the node itself) is untried in every browser.
 
 ---
 
@@ -68,8 +68,8 @@ Each line is one part of this repository and the light says how far it is today.
 | Protocols and data | 🟡 | The LD2450 runs on a real radar, with its perimeter, presence and alarm working; the LD2461 and the four presence-sensor decoders only match the worked examples of their manuals, and the radar command channel is unchecked against a module other than the LD2450. |
 | Interface | 🟡 | The web panel is in use on the board and is exercised in a real browser against a stand-in node; its HTTPS certificate, made by the node itself, is untried in every browser. |
 | Hardware | 🟡 | A real Waveshare ESP32-S3-ETH board with an LD2450 radar reports to the CM5 test bench, and its perimeter, presence and alarm work, also seen on the phone; no other sensor module is connected. |
-| Security | 🟠 | The Bluetooth PIN pairing and the update signature check are proven on a computer with real signatures but not yet on the board; there has been no independent review. |
-| Updates | 🟠 | Over-the-air updates are in use on the board; the signed-update check has not run there yet. |
+| Security | 🟠 | A node has been configured from the phone over Bluetooth and a signed update has been done on the board; there has been no independent review. |
+| Updates | 🟠 | Over-the-air updates are in use on the board, including a signed update from GitHub. |
 | Integration | 🟠 | The messages of the board reach the CM5 test bench server, and the same messages are accepted by the shared schemas and conformance vectors of ARMOR-COMMON. It has been seen on the bench only, not in an installation. |
 | Documentation | 🟢 | Eight languages and the changelog are up to date. |
 
@@ -302,12 +302,12 @@ ARMOR-NODE-RADAR/
 **Known limits today**
 
 * The LD2461 and presence-sensor decoders match only the worked examples of their manuals, with no module behind them; the radar command channel is unchecked against a module other than the LD2450.
-* The signature check of the updates and the Bluetooth PIN pairing are proven on a computer with real signatures but not yet on the board; the TLS handshake with the broker has not run on a board.
-* The health report and the control from the server have not run on the board; the panel's own HTTPS certificate is untried in every browser; the Wi-Fi board has no physical board (only the Ethernet board exists).
+* Signed updates from GitHub, configuring from the phone over Bluetooth and an encrypted broker link (mqtts) have been tried on real equipment on the bench.
+* The health report and the orders from Studio have been used with nodes on the bench; the panel's own HTTPS certificate is untried in every browser; the Wi-Fi board has no physical board (only the Ethernet board exists).
 
 **Next**
 
-* Run the health report and the control orders with the CM5 test bench; try the TLS link to the broker and the signed update on the board.
+* Check the panel's own HTTPS certificate in browsers and try the other sensor modules.
 
 ## 🌍 Languages
 

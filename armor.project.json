@@ -15,7 +15,7 @@
   "deployment_target": "ESP32-S3-ETH-PoE",
   "maturity": "established",
   "evidence": "bench",
-  "evidence_record": "A real radar node with an LD2450 on the CM5 test bench: perimeter, presence, alarm and the view on the phone work; the parts that were not tried on real hardware are listed in the README.",
+  "evidence_record": "A real radar node with an LD2450 on the CM5 test bench: perimeter, presence, alarm and the view on the phone work, as does a signed update from GitHub; the parts that were not tried on real hardware are listed in the README.",
   "family": "Field Nodes",
   "parent": "ARMOR-COMMON",
   "native_version": "0.8.2.3",

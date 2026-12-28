@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** Le firmware du nœud radar tourne sur une vraie carte Waveshare ESP32-S3-ETH avec un radar et rapporte au banc de test CM5, et son panneau web et ses mises à jour par radio y sont utilisés. Le cœur indépendant du matériel (17,525 vérifications dans 32 programmes de test : les décodeurs du LD2450, du LD2461 et de quatre capteurs de présence, le canal de commande du LD2450, les réglages et leurs contrôles, la table des broches, utilisateurs et sessions, le plan réseau, le sérialiseur de messages dont la sortie est acceptée par ARMOR-COMMON, et les contrôles de version et de signature) est testé sur un ordinateur, le **panneau web** a été exercé dans un vrai navigateur contre un nœud factice et l'**image du firmware se compile** dans le conteneur ESP-IDF 5.5.5. Ce qui n'est **pas** encore prouvé : les décodeurs du LD2461 et des capteurs de présence ne correspondent qu'aux exemples détaillés de leurs manuels, sans module derrière ; le contrôle de signature des mises à jour et l'appairage Bluetooth avec PIN sont prouvés sur ordinateur avec de vraies signatures mais pas encore sur la carte ; le canal de commande du radar n'est pas vérifié contre un module autre que le LD2450 ; et le certificat HTTPS du panneau (fait par le nœud lui-même) n'est pas essayé dans tous les navigateurs.
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** Le firmware du nœud radar tourne sur une vraie carte Waveshare ESP32-S3-ETH avec un radar et rapporte au banc de test CM5, et son panneau web et ses mises à jour par radio y sont utilisés. Le cœur indépendant du matériel (17,525 vérifications dans 32 programmes de test : les décodeurs du LD2450, du LD2461 et de quatre capteurs de présence, le canal de commande du LD2450, les réglages et leurs contrôles, la table des broches, utilisateurs et sessions, le plan réseau, le sérialiseur de messages dont la sortie est acceptée par ARMOR-COMMON, et les contrôles de version et de signature) est testé sur un ordinateur, le **panneau web** a été exercé dans un vrai navigateur contre un nœud factice et l'**image du firmware se compile** dans le conteneur ESP-IDF 5.5.5. Ce qui n'est **pas** encore prouvé : les décodeurs du LD2461 et des capteurs de présence ne correspondent qu'aux exemples détaillés de leurs manuels, sans module derrière ; une mise à jour signée depuis GitHub a été faite sur la carte et un nœud a été configuré depuis le téléphone en Bluetooth ; le canal de commande du radar n'est pas vérifié contre un module autre que le LD2450 ; et le certificat HTTPS du panneau (fait par le nœud lui-même) n'est pas essayé dans tous les navigateurs.
 
 ---
 
@@ -68,8 +68,8 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 | Protocoles et données | 🟡 | Le LD2450 tourne avec un vrai radar, son périmètre, sa présence et son alarme fonctionnent ; les décodeurs du LD2461 et des quatre capteurs de présence ne correspondent qu'aux exemples de leurs notices, et le canal de commandes du radar n'a pas été vérifié avec un module autre que le LD2450. |
 | Interface | 🟡 | Le panneau web est utilisé sur la carte et essayé dans un vrai navigateur contre un nœud simulé ; son certificat HTTPS, créé par le nœud lui-même, n'a pas été essayé dans tous les navigateurs. |
 | Matériel | 🟡 | Une vraie carte Waveshare ESP32-S3-ETH avec un radar LD2450 remonte vers le banc d'essai CM5 ; son périmètre, sa présence et son alarme fonctionnent, vus aussi sur le téléphone ; aucun autre module de capteur n'est branché. |
-| Sécurité | 🟠 | L'appairage par PIN Bluetooth et la vérification de la signature des mises à jour sont prouvés sur un ordinateur avec de vraies signatures mais pas encore sur la carte ; il n'y a pas eu de revue indépendante. |
-| Mises à jour | 🟠 | Les mises à jour par voie hertzienne sont utilisées sur la carte ; la vérification des mises à jour signées n'y a pas encore tourné. |
+| Sécurité | 🟠 | Un nœud a été configuré depuis le téléphone en Bluetooth et une mise à jour signée a été faite sur la carte ; il n'y a pas eu de revue indépendante. |
+| Mises à jour | 🟠 | Les mises à jour par voie hertzienne sont utilisées sur la carte, y compris une mise à jour signée depuis GitHub. |
 | Intégration | 🟠 | Les messages de la carte arrivent au serveur du banc d'essai CM5, et ces mêmes messages sont acceptés par les schémas partagés et les vecteurs de conformité d'ARMOR-COMMON. Vu uniquement sur le banc d'essai, pas dans une installation. |
 | Documentation | 🟢 | Huit langues et le journal des modifications sont à jour. |
 
@@ -302,12 +302,12 @@ ARMOR-NODE-RADAR/
 **Limites connues aujourd'hui**
 
 * Les décodeurs LD2461 et de présence ne correspondent qu'aux exemples de leurs manuels, sans module derrière ; le canal de commandes n'a été vérifié qu'avec le LD2450.
-* La vérification de signature des mises à jour et l'appariement Bluetooth par PIN sont prouvés sur ordinateur avec de vraies signatures mais pas encore sur la carte ; le handshake TLS avec le broker n'a pas tourné sur une carte.
-* Le rapport de santé et le contrôle depuis le serveur n'ont pas tourné sur la carte ; le certificat HTTPS propre au panneau n'a été essayé dans aucun navigateur ; la version Wi-Fi n'a pas de carte physique (seule la carte Ethernet existe).
+* Les mises à jour signées depuis GitHub, la configuration depuis le téléphone en Bluetooth et la liaison chiffrée avec le broker (mqtts) ont été essayées sur du matériel réel sur le banc.
+* Le rapport de santé et les ordres depuis Studio ont été utilisés avec des nœuds sur le banc ; le certificat HTTPS propre au panneau n'a été essayé dans aucun navigateur ; la version Wi-Fi n'a pas de carte physique (seule la carte Ethernet existe).
 
 **Ensuite**
 
-* Essayer le rapport de santé et les ordres de contrôle avec le banc d'essai CM5 ; essayer sur la carte la liaison TLS avec le broker et la mise à jour signée.
+* Vérifier dans des navigateurs le certificat HTTPS propre au panneau et essayer les autres modules capteurs.
 
 ## 🌍 Langues
 

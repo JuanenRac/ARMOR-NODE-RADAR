@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Ehrlichkeitsprüfung - was heute läuft:** Die Firmware des Radarknotens läuft auf einer echten Waveshare-ESP32-S3-ETH-Platine mit einem Radar und meldet an den CM5-Testaufbau, und sein Web-Panel und die Over-the-Air-Updates werden dort genutzt. Der hardwareunabhängige Kern (17,525 Prüfungen in 32 Testprogrammen: die Decoder des LD2450, des LD2461 und von vier Präsenzsensoren, der Befehlskanal des LD2450, die Einstellungen und ihre Prüfungen, die Pin-Tabelle, Benutzer und Sitzungen, der Netzplan, der Nachrichten-Serialisierer, dessen Ausgabe ARMOR-COMMON akzeptiert, und die Versions- und Signaturprüfungen) wird auf einem Computer getestet, das **Web-Panel** wurde in einem echten Browser gegen einen Ersatzknoten geprüft und das **Firmware-Abbild baut** im ESP-IDF-5.5.5-Container. **Noch nicht** bewiesen: Die Decoder des LD2461 und der Präsenzsensoren entsprechen nur den durchgerechneten Beispielen ihrer Handbücher, ohne Modul dahinter; die Signaturprüfung der Updates und die Bluetooth-Kopplung mit PIN sind auf dem Computer mit echten Signaturen bewiesen, aber noch nicht auf der Platine; der Befehlskanal des Radars ist nicht gegen ein anderes Modul als den LD2450 geprüft; und das HTTPS-Zertifikat des Panels (vom Knoten selbst erzeugt) ist nicht in allen Browsern erprobt.
+**Ehrlichkeitsprüfung - was heute läuft:** Die Firmware des Radarknotens läuft auf einer echten Waveshare-ESP32-S3-ETH-Platine mit einem Radar und meldet an den CM5-Testaufbau, und sein Web-Panel und die Over-the-Air-Updates werden dort genutzt. Der hardwareunabhängige Kern (17,525 Prüfungen in 32 Testprogrammen: die Decoder des LD2450, des LD2461 und von vier Präsenzsensoren, der Befehlskanal des LD2450, die Einstellungen und ihre Prüfungen, die Pin-Tabelle, Benutzer und Sitzungen, der Netzplan, der Nachrichten-Serialisierer, dessen Ausgabe ARMOR-COMMON akzeptiert, und die Versions- und Signaturprüfungen) wird auf einem Computer getestet, das **Web-Panel** wurde in einem echten Browser gegen einen Ersatzknoten geprüft und das **Firmware-Abbild baut** im ESP-IDF-5.5.5-Container. **Noch nicht** bewiesen: Die Decoder des LD2461 und der Präsenzsensoren entsprechen nur den durchgerechneten Beispielen ihrer Handbücher, ohne Modul dahinter; auf der Platine wurde ein signiertes Update von GitHub durchgeführt, und ein Knoten wurde vom Handy aus per Bluetooth eingerichtet; der Befehlskanal des Radars ist nicht gegen ein anderes Modul als den LD2450 geprüft; und das HTTPS-Zertifikat des Panels (vom Knoten selbst erzeugt) ist nicht in allen Browsern erprobt.
 
 ---
 
@@ -68,8 +68,8 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 | Protokolle und Daten | 🟡 | Der LD2450 läuft an einem echten Radar, Perimeter, Anwesenheit und Alarm funktionieren; die Dekoder des LD2461 und der vier Anwesenheitssensoren stimmen nur mit den Beispielen ihrer Handbücher überein, und der Befehlskanal des Radars ist an keinem anderen Modul als dem LD2450 geprüft. |
 | Oberfläche | 🟡 | Das Web-Panel wird auf der Platine genutzt und in einem echten Browser gegen einen nachgebildeten Knoten erprobt; sein vom Knoten selbst erzeugtes HTTPS-Zertifikat ist nicht in jedem Browser erprobt. |
 | Hardware | 🟡 | Eine echte Waveshare-ESP32-S3-ETH-Platine mit einem LD2450-Radar meldet an den CM5-Prüfstand; Perimeter, Anwesenheit und Alarm funktionieren, auch auf dem Handy gesehen; kein anderes Sensormodul ist angeschlossen. |
-| Sicherheit | 🟠 | Die Kopplung per Bluetooth-PIN und die Prüfung der Update-Signatur sind auf einem Rechner mit echten Signaturen belegt, aber noch nicht auf der Platine; es gab keine unabhängige Prüfung. |
-| Aktualisierungen | 🟠 | Aktualisierungen über die Luft werden auf der Platine genutzt; die Prüfung signierter Aktualisierungen lief dort noch nicht. |
+| Sicherheit | 🟠 | Ein Knoten wurde vom Handy aus per Bluetooth eingerichtet, und auf der Platine wurde ein signiertes Update durchgeführt; es gab keine unabhängige Prüfung. |
+| Aktualisierungen | 🟠 | Aktualisierungen über die Luft werden auf der Platine genutzt, auch ein signiertes Update von GitHub. |
 | Integration | 🟠 | Die Nachrichten der Platine erreichen den Server des CM5-Prüfstands, und dieselben Nachrichten werden von den gemeinsamen Schemas und Konformitätsvektoren von ARMOR-COMMON akzeptiert. Nur auf dem Prüfstand gesehen, nicht in einer Installation. |
 | Dokumentation | 🟢 | Acht Sprachen und das Änderungsprotokoll sind aktuell. |
 
@@ -302,12 +302,12 @@ ARMOR-NODE-RADAR/
 **Bekannte Grenzen heute**
 
 * Die Decoder für LD2461 und Präsenz stimmen nur mit den Beispielen ihrer Handbücher überein, ohne Modul dahinter; der Befehlskanal wurde nur am LD2450 geprüft.
-* Die Signaturprüfung der Updates und die Bluetooth-PIN-Kopplung sind am Rechner mit echten Signaturen belegt, aber noch nicht auf der Platine; der TLS-Handshake mit dem Broker lief auf keiner Platine.
-* Zustandsbericht und Steuerung vom Server sind nicht auf der Platine gelaufen; das eigene HTTPS-Zertifikat des Panels ist in keinem Browser erprobt; für die WLAN-Variante gibt es keine physische Platine (nur die Ethernet-Platine existiert).
+* Signierte Updates von GitHub, das Einrichten vom Handy per Bluetooth und die verschlüsselte Broker-Verbindung (mqtts) wurden an echter Hardware auf dem Prüfstand erprobt.
+* Zustandsbericht und Befehle aus Studio wurden mit Knoten auf dem Prüfstand genutzt; das eigene HTTPS-Zertifikat des Panels ist in keinem Browser erprobt; für die WLAN-Variante gibt es keine physische Platine (nur die Ethernet-Platine existiert).
 
 **Als Nächstes**
 
-* Zustandsbericht und Steuerbefehle mit dem CM5-Prüfstand erproben; die TLS-Verbindung zum Broker und das signierte Update auf der Platine testen.
+* Das eigene HTTPS-Zertifikat des Panels in Browsern prüfen und die anderen Sensormodule erproben.
 
 ## 🌍 Sprachen
 
