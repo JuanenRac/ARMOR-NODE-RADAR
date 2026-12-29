@@ -263,6 +263,12 @@ void feed_mr24(Line& line, std::uint8_t sensor_id, const std::uint8_t* buffer, s
 
 // ---- presence sensors as devices of the server -------------------------------------------------------------------------------------
 
+// Whether the sensor of line `index` has been heard recently enough for its last word to still count. Call with the data lock held.
+bool heard(const Line& line, std::size_t index, std::uint64_t now) {
+  const armor::RadarCounters& counters = g_health.counters(static_cast<std::uint8_t>(index + 1));
+  return presence::still_heard(line.model == sensors::Model::kMr24hpc1, line.tx >= 0, counters.frames, counters.last_frame_ms, now);
+}
+
 // What a presence sensor knows now: 1 somebody, 0 nobody, -1 not yet, and the distance in centimetres or -1. Call with the data lock held.
 void presence_now(const Line& line, int& present, int& distance) {
   present = -1;
@@ -285,8 +291,15 @@ void publish_presence_devices(std::uint64_t now) {
   std::size_t count = 0;
   {
     std::lock_guard<std::mutex> guard(g_data_lock);
-    for (Line& line : g_lines) {
+    for (std::size_t index = 0; index < 3; ++index) {
+      Line& line = g_lines[index];
       if (!line.enabled || sensors::info(line.model).tracker) continue;
+      if (!heard(line, index, now)) {   // a lost sensor says nothing: its last word is forgotten, and the first one after it comes back is published at once
+        line.reading = presence::Reading{};
+        line.mr24.known = false;
+        line.published_present = -1;
+        continue;
+      }
       int present = -1, distance = -1;
       presence_now(line, present, distance);
       if (present < 0) continue;
@@ -305,10 +318,22 @@ void publish_presence_devices(std::uint64_t now) {
   for (std::size_t i = 0; i < count; ++i) if (!messages[i].topic.empty()) g_publish(messages[i].topic, messages[i].payload);
 }
 
+// The MR24 speaks only on change: asking for its heartbeat tells a quiet room from a lost sensor. A line busy with a command is left alone.
+void ask_mr24_heartbeats() {
+  std::uint8_t frame[16];
+  const std::size_t length = presence::mr24_build_heartbeat_query(frame, sizeof frame);
+  for (std::size_t i = 0; i < 3; ++i) {
+    Line& line = g_lines[i];
+    if (!line.enabled || line.bridge || line.model != sensors::Model::kMr24hpc1 || line.tx < 0) continue;
+    std::unique_lock<std::mutex> command(line.command_lock, std::try_to_lock);
+    if (command.owns_lock()) uart_write_bytes(kUarts[i], reinterpret_cast<const char*>(frame), length);
+  }
+}
+
 // Drains the UARTs through the framers of each model.
 void reader_task(void*) {
   std::uint8_t buffer[128];
-  std::uint64_t last_stats = 0, last_window = 0;
+  std::uint64_t last_stats = 0, last_window = 0, last_poll = 0;
   const int beat_id = nodeguard::watch_task("radar");   // the guard looks for a task that stays silent (core/task_beat.hpp)
   for (;;) {
     nodeguard::beat(beat_id);
@@ -369,6 +394,7 @@ void reader_task(void*) {
       last_window = now;
     }
     if (now - last_stats >= uartwake::kStatsEveryMs) { last_stats = now; log_statistics(now); }
+    if (now - last_poll >= presence::kMr24PollMs) { last_poll = now; ask_mr24_heartbeats(); }
     publish_presence_devices(now);
     if (g_wake_set == nullptr) vTaskDelay(pdMS_TO_TICKS(uartwake::kPollMs));
   }
@@ -926,7 +952,7 @@ Status status(std::size_t index) {
   s.state = state == armor::RadarState::kReporting ? "reporting" : state == armor::RadarState::kNoData ? "no_data" : state == armor::RadarState::kGarbled ? "garbled" : "silent";
   s.state_text = g_health.describe_line(radar, monotonic_ms());
   // the MR24 reports only when something changes: a quiet room is not a silent sensor
-  if (line.model == sensors::Model::kMr24hpc1 && counters.frames > 0 && state == armor::RadarState::kSilent) { s.state = "reporting"; s.state_text = "reporting on change"; }
+  if (line.model == sensors::Model::kMr24hpc1 && state == armor::RadarState::kSilent && heard(line, index, monotonic_ms())) { s.state = "reporting"; s.state_text = "reporting on change"; }
   if (line.model == sensors::Model::kLd2461 && state == armor::RadarState::kReporting && line.coordinate_frames == 0) s.state_text = "reporting zones only: no coordinates (the report format must be 1 or 3)";
   s.bytes = counters.bytes;
   s.frames = counters.frames;
@@ -1065,7 +1091,7 @@ std::vector<radarreport::Sensor> report_sensors() {
     sensor.model = sensors::to_text(line.model);
     const armor::RadarState state = g_health.state(static_cast<std::uint8_t>(i + 1), now);
     sensor.state = line.bridge ? "bridge" : state == armor::RadarState::kReporting ? "reporting" : state == armor::RadarState::kNoData ? "no_data" : state == armor::RadarState::kGarbled ? "garbled" : "silent";
-    if (line.model == sensors::Model::kMr24hpc1 && state == armor::RadarState::kSilent && g_health.counters(static_cast<std::uint8_t>(i + 1)).frames > 0) sensor.state = "reporting";
+    if (line.model == sensors::Model::kMr24hpc1 && state == armor::RadarState::kSilent && heard(line, i, now)) sensor.state = "reporting";
     sensor.firmware_known = line.identity.firmware.known;
     sensor.firmware = line.identity.firmware.known ? line.identity.firmware.text : "";
     sensor.bluetooth = line.identity.bluetooth;

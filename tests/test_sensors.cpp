@@ -253,6 +253,21 @@ static Bytes mr24_frame(std::uint8_t control, std::uint8_t command, const Bytes&
   return frame;
 }
 
+static void test_a_lost_sensor_stops_being_heard() {
+  using namespace armor::presence;
+  CHECK(!still_heard(false, true, 0, 0, 100));                              // never heard
+  CHECK(still_heard(false, true, 10, 1000, 1000 + kStreamSilentMs));
+  CHECK(!still_heard(false, true, 10, 1000, 61000));                        // a streaming sensor cut off a minute ago says nothing
+  CHECK(still_heard(true, true, 10, 1000, 1000 + 3 * kMr24PollMs));         // a quiet MR24 answers its heartbeat in time
+  CHECK(!still_heard(true, true, 10, 1000, 61000));
+  CHECK(still_heard(true, false, 10, 1000, 61000));                         // it cannot be asked: given longer
+  CHECK(!still_heard(true, false, 10, 1000, 1001 + kMr24UnaskedSilentMs));
+  CHECK(still_heard(false, true, 1, 5000, 4000));                           // a clock that went back counts as no time
+  std::uint8_t q[16];
+  CHECK(mr24_build_heartbeat_query(q, sizeof q) == 10 && q[2] == 0x01 && q[3] == 0x01 && q[7] == mr24_checksum(q, 7) && q[8] == 0x54 && q[9] == 0x43);
+  CHECK(mr24_build_heartbeat_query(q, 5) == 0);
+}
+
 static void test_mr24() {
   using namespace presence;
   Mr24Event e;
@@ -388,6 +403,7 @@ int main() {
   test_ld2461();
   test_ld2410_family();
   test_mr24();
+  test_a_lost_sensor_stops_being_heard();
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

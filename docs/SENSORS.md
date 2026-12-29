@@ -79,7 +79,8 @@ different and is not in the documents in the folder.
 
 Frame `53 59 | control | command | length (2) | data | checksum | 54 43`, checksum = low byte of the sum of everything before it. It reports on
 change, so the node keeps what it has heard: occupied (0/1), activity (0 none, 1 motionless, 2 active), body movement (0 to 100) and proximity
-(0 none, 1 approaching, 2 moving away). Because it may stay quiet for as long as nothing changes, the panel does not call a quiet MR24 "silent".
+(0 none, 1 approaching, 2 moving away). Because it may stay quiet for as long as nothing changes, the node asks it for its heartbeat every 10 s (with its TX wired) and calls it "silent" after 35 s without an answer, or after 10 minutes when it cannot be asked.
+No presence is published for a presence sensor that is no longer heard (5 s for the LD2410, LD2412 and LD2410S).
 Its configuration commands are not implemented.
 
 ## What is not supported, and why

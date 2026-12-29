@@ -153,6 +153,32 @@ inline std::size_t mr24_build_firmware_query(std::uint8_t* out, std::size_t capa
   return sizeof body + 3;
 }
 
+// The heartbeat question ("System functions", heartbeat query): 53 59 | 01 01 | 00 01 | 0F | checksum | 54 43. The MR24 reports only on change, so this is how the node
+// knows that a quiet one is still there.
+inline std::size_t mr24_build_heartbeat_query(std::uint8_t* out, std::size_t capacity) {
+  constexpr std::uint8_t body[] = {0x53, 0x59, 0x01, 0x01, 0x00, 0x01, 0x0F};
+  if (capacity < sizeof body + 3) return 0;
+  std::uint8_t sum = 0;
+  for (std::size_t i = 0; i < sizeof body; ++i) { out[i] = body[i]; sum = static_cast<std::uint8_t>(sum + body[i]); }
+  out[sizeof body] = sum;
+  out[sizeof body + 1] = 0x54;
+  out[sizeof body + 2] = 0x43;
+  return sizeof body + 3;
+}
+
+// How long a presence sensor may stay without a valid frame before what it last said stops being passed on. The LD2410, LD2412 and LD2410S report several times a
+// second. The MR24HPC1 is asked for its heartbeat every kMr24PollMs; with its TX not wired it cannot be asked, so it is given much longer.
+inline constexpr std::uint64_t kStreamSilentMs = 5000;
+inline constexpr std::uint64_t kMr24PollMs = 10000;
+inline constexpr std::uint64_t kMr24SilentMs = 35000;
+inline constexpr std::uint64_t kMr24UnaskedSilentMs = 600000;
+
+inline bool still_heard(bool on_change, bool can_ask, std::uint32_t frames, std::uint64_t last_frame_ms, std::uint64_t now_ms) {
+  if (frames == 0) return false;
+  const std::uint64_t limit = !on_change ? kStreamSilentMs : can_ask ? kMr24SilentMs : kMr24UnaskedSilentMs;
+  return now_ms <= last_frame_ms || now_ms - last_frame_ms <= limit;
+}
+
 // The checksum of an MR24 frame: the low byte of the sum of every byte before it.
 inline std::uint8_t mr24_checksum(const std::uint8_t* frame, std::size_t length_without_checksum_and_tail) {
   std::uint8_t sum = 0;
