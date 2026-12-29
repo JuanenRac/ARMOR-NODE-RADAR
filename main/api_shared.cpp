@@ -237,7 +237,7 @@ PutResult put_config(std::string_view document, config::Problems& problems, bool
   return PutResult::kSaved;
 }
 
-ImportResult import_config(std::string_view document, bool dry_run, config::Problems& problems, bool& restart_required) {
+ImportResult import_config(std::string_view document, bool dry_run, config::Problems& problems, bool& restart_required, const std::function<bool(const config::Settings&)>& shuts_out) {
   const std::unique_ptr<config::Settings> before(new (std::nothrow) config::Settings(store::settings()));
   const std::unique_ptr<config::Settings> after(new (std::nothrow) config::Settings());
   if (!before || !after) return ImportResult::kStorage;
@@ -247,6 +247,7 @@ ImportResult import_config(std::string_view document, bool dry_run, config::Prob
   if (!fresh) return ImportResult::kStorage;
   if (!config::import_document(document, *fresh, *after, problems)) return ImportResult::kInvalid;
   after->node_id = before->node_id;
+  if (shuts_out(*after)) return ImportResult::kWouldLockOut;
   // The node keeps its own id (two nodes with one id would answer for each other); everything else the file says is applied, its name included.
   if (dry_run) { restart_required = config::needs_restart(*before, *after); return ImportResult::kChecked; }
   if (!store::save_settings(*after)) return ImportResult::kStorage;

@@ -535,6 +535,10 @@ esp_err_t put_config(httpd_req_t* r) {
       {
         const std::unique_ptr<config::Settings> held = settings_copy();
         on = {held->sensitive_lock, held->ota_require_sig, held->control_require_sig, false};
+        on.ota_check_board = held->ota_check_board;
+        on.ota_require_board_mark = held->ota_require_board_mark;
+        on.web_mode = config::to_text(held->web);
+        on.admin_sources = held->admin_sources;
       }
       if (sensitive::loosens(document, on) && !sensitive_gate(r, who)) return ESP_OK;
       const json::Value* web = document.get("web");
@@ -1344,12 +1348,18 @@ esp_err_t post_bridge_io(httpd_req_t* r) {
 esp_err_t post_config_import(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  const bool dry_run = query_number(r, "dry", 0, 0, 1) == 1;
+  // A file replaces every setting, the protections and the key of the orders among them: loading it needs the same lock as switching one off. Only checking it does not.
+  if (!dry_run && !sensitive_gate(r, who)) return ESP_OK;
   std::string body;
   if (!read_body(r, body, config::kMaxImportBytes)) return send_error(r, 413, "too_large");
-  const bool dry_run = query_number(r, "dry", 0, 0, 1) == 1;
   config::Problems problems;
   bool restart_required = false;
-  const api::ImportResult result = api::import_config(body, dry_run, problems, restart_required);
+  const api::ImportResult result = api::import_config(body, dry_run, problems, restart_required, [r](const config::Settings& next) {
+    return !adminsrc::allowed(source_of(r), next.admin_sources) && !gatewayrescue::admits_source(source_of(r));
+  });
+  // a list of networks that would shut out the person who is importing is refused
+  if (result == api::ImportResult::kWouldLockOut) return send_error(r, 422, "would_lock_out");
   if (result == api::ImportResult::kInvalid) {
     json::Writer w;
     w.begin_object().field("error", "invalid").key("problems").raw(api::problems_json(problems)).end_object();

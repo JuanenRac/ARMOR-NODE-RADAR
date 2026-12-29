@@ -1,6 +1,7 @@
 // ARMOR-NODE-RADAR - what the panel (HTTP) and the Bluetooth channel both do: the status, the settings and the search for Wi-Fi networks.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #pragma once
+#include <functional>
 #include <string>
 #include <string_view>
 
@@ -20,8 +21,9 @@ std::string problems_json(const config::Problems& problems);   // [{"path":..,"c
 enum class PutResult { kSaved, kInvalid, kStorage };
 // Loads a file made by config_export_json (or a bare settings document) as a whole: every setting is read and checked, against the others as well, before anything is stored. With `dry_run` it only
 // checks. See core/config_transfer.hpp.
-enum class ImportResult { kApplied, kChecked, kInvalid, kStorage };
-ImportResult import_config(std::string_view document, bool dry_run, config::Problems& problems, bool& restart_required);
+enum class ImportResult { kApplied, kChecked, kInvalid, kStorage, kWouldLockOut };
+// `shuts_out` says whether the settings of the file would shut out the person who is loading it: they are then not stored.
+ImportResult import_config(std::string_view document, bool dry_run, config::Problems& problems, bool& restart_required, const std::function<bool(const config::Settings&)>& shuts_out);
 
 // The two members the radar node adds to its health report (see core/radar_report.hpp): `"sensors":[...],"radar":{...}`.
 std::string health_members_json();

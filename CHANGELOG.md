@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+
+- Erasing the key of the orders, switching off the board checks of a firmware, offering the panel with less HTTPS and changing the networks that may use it now need HTTPS and the password again, like the other protections.
+- Loading a settings file asks for the same password (checking it does not), and a file whose list of networks would shut out the person loading it is refused.
+
 ### Changed
 
 - **Sample data:** the tests and examples use invented names and addresses.
@@ -14,6 +20,7 @@ All notable changes to this project are documented here.
 ### Changed
 
 - **The pictures of the web panel are taken again:** they showed an earlier version of the panel; they are the real panel over made-up data.
+
 
 ## [0.8.2.3] - Clock step fix, larger firmware slots and more host tests
 ### Added
