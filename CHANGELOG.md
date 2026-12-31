@@ -4,12 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.8.2.4] - Silent presence sensors and protected settings
+
 ### Fixed
 
 - A presence sensor that is unplugged or silent no longer goes on saying its last value: its state is published only while it is heard (the MR24HPC1 is asked for its heartbeat).
-
 - Changing the address or the port of the MQTT broker (or adding a backup broker) now needs HTTPS and the password again, so that a stolen session cannot hand the node to another broker; setting the first broker of a new node does not.
-
 - Erasing the key of the orders, switching off the board checks of a firmware, offering the panel with less HTTPS and changing the networks that may use it now need HTTPS and the password again, like the other protections.
 - Loading a settings file asks for the same password (checking it does not), and a file whose list of networks would shut out the person loading it is refused.
 
@@ -20,11 +20,7 @@ All notable changes to this project are documented here.
 - **New screenshots:** the pictures of the README and of the guides were taken again from the current version, on made-up sample data.
 - **Tried on the bench:** a signed update from GitHub, setting up a node from a phone over Bluetooth, orders from Studio and the health report; the README, the manifest and the panel page say so.
 - **What has been proven on real hardware:** the manifest says bench evidence; perimeter, presence, alarm and the phone view are stated as working with a real LD2450.
-
-### Changed
-
 - **The pictures of the web panel are taken again:** they showed an earlier version of the panel; they are the real panel over made-up data.
-
 
 ## [0.8.2.3] - Clock step fix, larger firmware slots and more host tests
 ### Added
