@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- A settings answer too long for Bluetooth is now answered with `too_long` instead of nothing.
+- A restart ordered while it has to wait is looked at again before it happens, and is reported as rejected when it is no longer wanted.
+- The footer of the panel stays on narrow screens.
+- New HTTPS connections are closed while memory is low, as the other listeners already did.
+- A new image is confirmed only after the panel answers and the node has an address, by the rule the host tests check.
 - **Two targets never share a track id:** when the ids wrap at 255 an id that a live track still has is skipped.
 - **Silent radars no longer freeze the perimeter:** with every radar silent the engine keeps running, zones clear and no covered-sensor alarm is raised.
 - **The range is measured from each radar** the way it looks, so a turned radar (for instance at 120 degrees) no longer loses the targets in front of it.
