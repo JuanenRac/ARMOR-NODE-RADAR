@@ -60,7 +60,7 @@ Ethernet from its panel (*Firmware and log*).
 
 1. Plug the board to the PC with USB-C. A COM port appears (see it in the Device Manager).
 2. `tools\flash.bat generic COM5 monitor` (use your port; add `s3-wifi` for the board with no Ethernet: the image is for ONE board). It creates its own Python environment with `esptool` the first time. If the board does
-   not answer, hold **BOOT**, press and release **RESET**, release BOOT, and run it again. Add `erase` to wipe the flash first.
+   not answer, hold **BOOT**, press and release **RESET**, release BOOT, and run it again. Without `erase` the image is written in parts and the settings and users of the node are kept; add `erase` to wipe the whole flash first.
 3. Press RESET. The console prints `A.R.M.O.R. node armor-xxxxxx ... NOT SET UP YET`, and its MAC.
 4. Unplug USB, connect the Ethernet cable (PoE from the switch powers it) and put the board where it will work. Do not connect USB and PoE at the same
    time without reading the schematic.
@@ -118,7 +118,7 @@ your network (it needs its address). Nothing about this board has been tried.
 
 ## 6. Capture real frames (the first thing to do)
 
-The decoder was written from the manual and checked against the manual's worked example, **never against a real module**. Set
+The decoder was written from the manual and checked against the manual's worked example. It reads real LD2450 modules on the bench, but **no real frame is kept in the tests yet**. Set
 `CONFIG_ARMOR_RADAR_HEX_DUMP=y` in `secrets/<node>.conf`, build, flash, walk in front of each radar, save the console log and run:
 
     python tools/frames_to_fixture.py console.log tests/fixtures/ld2450_real.hex
@@ -146,8 +146,8 @@ can read two for one person.
 
 * The radar **command channel** follows the manufacturer's public serial protocol and is unverified against the document and against a module
   (the panel says so). The serial speed is never changed by the panel.
-* No LD2461 (no document).
-* The panel and the API are plain HTTP; the broker link is plain MQTT unless a CA certificate is embedded (`certs/ca.pem`, `mqtts://`).
+* The LD2461 decoder follows its protocol document and has not been tried with a module.
+* The panel and the API answer over HTTP and HTTPS (a certificate made on the board); the broker link is plain MQTT unless its address is `mqtts://` with a CA certificate.
 * The AHT20 (temperature and humidity) is not read: the message contract has no field for it.
 * The access point's throughput, the roaming of phones between nodes, and the current the PoE module gives are all unmeasured.
 * Studio links to a node's panel by the address the node publishes (a private address: it opens from the same network, not from the Internet); the panel is not proxied through the server.

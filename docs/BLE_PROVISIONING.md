@@ -3,7 +3,7 @@
 For a node that has no Ethernet cable, or no address yet, a phone can set it up over Bluetooth Low Energy: the node's name, its Wi-Fi station
 (the network of a router or an access point), a fixed address, the broker, the access point, the radars and the pins. It is the **same
 configuration** as the web panel's, with the same users and the same set-up code. The ARMOR app for Android (ARMOR-ANDROID-CONTROL) is the client.
-**None of this has yet been recorded between a board and a phone.**
+**A node has been set up from a phone this way on the bench; not every operation has been recorded one by one.**
 
 ## When a node listens
 
@@ -90,7 +90,7 @@ and then `reboot`. `wifi.scan` gives the app the list of networks to choose from
 ## Limits of this work
 
 * The radio side (NimBLE) builds, and the framing, the operations and their access rules are tested on a computer (`tests/test_node.cpp`); the node runs on real boards,
-  but no phone has yet been recorded talking to its Bluetooth channel.
+  and a node has been set up from a phone over this channel on the bench.
 * The passkey is derived from the set-up code and is the same at every pairing of the node (a random one for each pairing would be better and is not done yet); five failed pairings close the door for five minutes.
 * The set-up code and the passwords are sent inside the encrypted link; a phone that pairs with an impostor node would send them to it.
 

@@ -103,10 +103,51 @@ inline std::string to_json(const std::string& node_id, std::uint32_t boot, std::
   return w.str();
 }
 
+// ---- what is let through when there are too many ------------------------------------------------------------------------------------------
+
+// A minute's worth of events in a minute, so that a ghost that flaps does not fill the broker or the flash. The pool is shared but not equally: movement events (the many: crossings and
+// loitering) stop while half of it is left, the zone events while a sixth is left, and the alarms (masking, a jammer, the Bluetooth and bridge events) may use all of it.
+class EventBudget {
+ public:
+  static constexpr unsigned kPerMinute = 60;
+  static constexpr unsigned kMovementFloor = 30;
+  static constexpr unsigned kZoneFloor = 10;
+
+  static unsigned floor_of(Kind k) {
+    if (k == Kind::kTripwire || k == Kind::kLoiter) return kMovementFloor;
+    if (k == Kind::kZoneOccupied || k == Kind::kZoneClear || k == Kind::kPathViolation) return kZoneFloor;
+    return 0;
+  }
+
+  bool take(Kind k, std::uint64_t now_ms) {
+    const std::uint64_t elapsed = now_ms - at_ms_;
+    if (elapsed >= 1000) {
+      const std::uint64_t gained = elapsed * kPerMinute / 60000ULL;
+      if (gained > 0) {
+        tokens_ = gained >= kPerMinute - tokens_ ? kPerMinute : tokens_ + static_cast<unsigned>(gained);
+        at_ms_ = now_ms;
+      }
+    }
+    if (tokens_ <= floor_of(k)) return false;
+    --tokens_;
+    return true;
+  }
+
+ private:
+  unsigned tokens_ = kPerMinute;
+  std::uint64_t at_ms_ = 0;
+};
+
+// Of the messages that wait for the broker, the ones to drop first when there is no room: the movement events.
+inline bool is_movement_payload(const std::string& payload) {
+  return payload.find("\"event\":\"tripwire\"") != std::string::npos || payload.find("\"event\":\"loiter\"") != std::string::npos;
+}
+
 // ---- how often the targets are sent --------------------------------------------------------------------------------------------------------
 
 // Decides whether this telemetry message is sent, for the stream setting. "live": every one. "change": when the set of targets changed enough (another number, another identity, or a target that moved
-// more than `move_mm`) and in any case every two seconds. "events": every ten seconds. The targets that are sent are always the real ones (never an empty list because nothing was sent).
+// more than `move_mm`) and in any case every two seconds. "events": every reading while there is a target (and the one that says it has gone), so that a quick pass is never missed, and an empty
+// area every ten seconds. The targets that are sent are always the real ones (never an empty list because nothing was sent).
 class StreamGate {
  public:
   static constexpr std::uint64_t kChangeKeepaliveMs = 2000;
@@ -115,7 +156,7 @@ class StreamGate {
   bool should_send(perimeter::Stream mode, const Track* tracks, std::size_t count, std::uint64_t now_ms, int move_mm = 150) {
     bool send = mode == perimeter::Stream::kLive;
     if (mode == perimeter::Stream::kOnChange) send = !sent_before_ || now_ms - last_ms_ >= kChangeKeepaliveMs || changed(tracks, count, move_mm);
-    if (mode == perimeter::Stream::kEventsOnly) send = !sent_before_ || now_ms - last_ms_ >= kEventsKeepaliveMs;
+    if (mode == perimeter::Stream::kEventsOnly) send = !sent_before_ || count > 0 || last_count_ > 0 || now_ms - last_ms_ >= kEventsKeepaliveMs;
     if (send) remember(tracks, count, now_ms);
     return send;
   }

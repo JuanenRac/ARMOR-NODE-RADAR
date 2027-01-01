@@ -173,7 +173,7 @@ void log_statistics(std::uint64_t now) {
     const armor::RadarCounters counters = g_health.counters(radar);
     const armor::RadarState state = g_health.state(radar, now);
     const char* model = sensors::to_text(g_lines[i].model);
-    if (state == armor::RadarState::kReporting) ESP_LOGI(kTag, "sensor %u (%s): %s, %.1f frames/s, %u frames, %u bad, %u bytes", radar, model, armor::RadarHealth::describe(state), g_lines[i].fps,
+    if (state == armor::RadarState::kReporting && !g_health.frozen(radar, now)) ESP_LOGI(kTag, "sensor %u (%s): %s, %.1f frames/s, %u frames, %u bad, %u bytes", radar, model, armor::RadarHealth::describe(state), g_lines[i].fps,
                                                         static_cast<unsigned>(counters.frames), static_cast<unsigned>(counters.bad_frames), static_cast<unsigned>(counters.bytes));
     else ESP_LOGW(kTag, "sensor %u (%s): %s (%u bytes, %u frames, %u bad)", radar, model, g_health.describe_line(radar, now), static_cast<unsigned>(counters.bytes), static_cast<unsigned>(counters.frames), static_cast<unsigned>(counters.bad_frames));
   }
@@ -202,6 +202,7 @@ void feed_ld2450(Line& line, std::uint8_t sensor_id, const std::uint8_t* buffer,
 #endif
     armor::Track tracks[armor::ld2450::kTargetsPerFrame];
     std::size_t count = armor::ld2450::to_tracks(sensor_id, frame, tracks);
+    g_health.frame_content(sensor_id, bytes, length, count > 0, monotonic_ms());
 #if CONFIG_ARMOR_TRACK_STABILISER
     armor::Track stable[armor::kTracksPerRadar];
     count = line.stabiliser.update(tracks, count, monotonic_ms(), stable);
@@ -223,6 +224,7 @@ void feed_ld2461(Line& line, std::uint8_t sensor_id, const std::uint8_t* buffer,
     if (frame.command == ld2461::kReportCoordinates) {
       armor::Track tracks[ld2461::kMaxTargets];
       std::size_t count = ld2461::to_tracks(sensor_id, frame, tracks);
+      g_health.frame_content(sensor_id, bytes, length, count > 0, monotonic_ms());
 #if CONFIG_ARMOR_TRACK_STABILISER
       armor::Track stable[armor::kTracksPerRadar];
       count = line.stabiliser.update(tracks, count, monotonic_ms(), stable);

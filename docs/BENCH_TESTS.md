@@ -1,6 +1,6 @@
 # Bench tests
 
-The software of these checks is done and tested on a computer; what is left needs a real board, a real phone or the CM5. Nothing here has been run on hardware yet.
+The software of these checks is done and tested on a computer; what is left needs a real board, a real phone or the CM5. None of these checks has been recorded on hardware yet.
 
 ## Radar node
 

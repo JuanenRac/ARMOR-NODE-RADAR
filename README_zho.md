@@ -88,13 +88,13 @@ GPL-3.0-or-later - see LICENSE
 * **环境光与严格符合契约的消息：** 带自动量程的 VEML7700；遵循已发布模式的遥测、健康和信息 JSON，拒绝写入任何无效内容，带墙上时钟时间戳（SNTP）和 MQTT 遗嘱。没有雷达上报时会扣留遥测，绝不发出空的“一切正常”。
 * **一个镜像适用于所有开发板，像网络产品一样：** 固件相同，由 MAC 区分开发板（命名前为 `armor-` 加六位数字）；`adopt_node.py` 通过网络给刚刷好的节点分配管理员、代理身份和整个节点群共用的设置，设置码由其 MAC 计算得出，因此 5 个节点和 27 个节点工作量相同。
 * **台架工具：** 通过 USB-C 刷写、用于开发面板的替身节点，以及把原始帧日志转换成测试夹具的转换器（[台架调试](docs/BENCH_BRINGUP.md)）。
-* **签名的无线更新：**节点只会从 GitHub 安装 SHA-256 匹配且带有维护者有效 Ed25519 签名的镜像（公钥在固件中，私钥从不离开维护者）；管理员在面板中手动上传的文件仍然被接受。面板的页面和消息有八种语言。
+* **签名的无线更新：**节点只会从 GitHub 安装 SHA-256 匹配且带有维护者有效 Ed25519 签名的镜像（公钥在固件中，私钥从不离开维护者）；管理员在面板中手动上传的文件同样需要该签名（`security.ota_require_sig`，默认开启）。面板的页面和消息有八种语言。
 * **带 PIN 的蓝牙配对：**六位 PIN 由设置码派生，打印在 USB 控制台上并向管理员显示在面板中；手机必须输入它才能写入节点的设置。
 * **只有家中才能使用面板：**面板默认只响应私有网络（或所有者列出的网络，如 VPN），拒绝会把保存者自己挡在外面的列表，按人和按地址统计错误密码，并可在服务器代理之后工作，从而无需公开节点就能在家外访问。
-* **可选的与代理加密连接(TLS):** 默认关闭,因此节点仍像以前一样使用未加密的 MQTT。代理页面中的一个开关和一个用于填写本安装自有证书颁发机构证书(PEM,最大 2 KB)的框,会让节点用 `mqtts://` 连接、只信任该机构,并检查代理证书是否为其所到达的地址而签发;不是单个 PEM 证书的内容会被拒绝。已有主机测试覆盖;握手尚未在电路板上运行。
-* **健康报告：** 节点大约每分钟发布一次：已运行多久、上次为何重启、可用内存、连接与 Wi-Fi 信号、连接代理的次数以及记录的最后一个错误（`armor/health/<节点>`，即 ARMOR-COMMON 的 `node_health` 契约）。生成它的代码由所有节点共享并在计算机上测试；尚未在开发板上运行。
-* **由服务器控制：** Studio 可以干净地重启节点、将其暂停至多一小时（自动恢复）、让其工作进入待机（无期限，重启后仍保持，节点保持连接并继续应答）、让它显示自己、请求诊断快照，并把它标记为维护中（`armor/control/<节点>/...`，ARMOR-COMMON 的 `node_control` 契约）。每条命令分两步，使用只属于该操作的一次性令牌，只有服务器可以在代理上写入，并且没有恢复出厂设置、擦除或深度睡眠。节点处于暂停或待机时，不发布目标和人员存在信息（心跳仍表明它在线）。 该代码由所有节点共用，并已在计算机上测试；尚未在电路板上运行过。
-* **节点上的周界引擎（默认关闭）：** 六个检测区和三个排除区，每个都是可按角度旋转的矩形，三条按方向统计穿越次数的绊线，三条进入路径，宠物免疫和遮挡检测。它与传感器一起在节点上运行，因此在无法连接 broker 时仍然工作，broker 不在时保存事件，并发布到 `armor/radar/<节点>/events`；区域编辑器在节点的面板中。以上功能尚未在带传感器的实际电路板上运行过。
+* **可选的与代理加密连接(TLS):** 默认关闭,因此节点仍像以前一样使用未加密的 MQTT。代理页面中的一个开关和一个用于填写本安装自有证书颁发机构证书(PEM,最大 2 KB)的框,会让节点用 `mqtts://` 连接、只信任该机构,并检查代理证书是否为其所到达的地址而签发;不是单个 PEM 证书的内容会被拒绝。已有主机测试覆盖，并在测试台的真实设备上试过。
+* **健康报告：** 节点大约每分钟发布一次：已运行多久、上次为何重启、可用内存、连接与 Wi-Fi 信号、连接代理的次数以及记录的最后一个错误（`armor/health/<节点>`，即 ARMOR-COMMON 的 `node_health` 契约）。生成它的代码由所有节点共用，并在计算机上测试；已在测试台的节点上使用过。
+* **由服务器控制：** Studio 可以干净地重启节点、将其暂停至多一小时（自动恢复）、让其工作进入待机（无期限，重启后仍保持，节点保持连接并继续应答）、让它显示自己、请求诊断快照，并把它标记为维护中（`armor/control/<节点>/...`，ARMOR-COMMON 的 `node_control` 契约）。每条命令分两步，使用只属于该操作的一次性令牌，只有服务器可以在代理上写入，并且没有恢复出厂设置、擦除或深度睡眠。节点处于暂停或待机时，不发布目标和人员存在信息（心跳仍表明它在线）。代码由所有节点共用，并在计算机上测试；来自 Studio 的命令已在测试台的节点上使用过。
+* **节点上的周界引擎（默认关闭）：** 六个检测区和三个排除区，每个都是可按角度旋转的矩形，三条按方向统计穿越次数的绊线，三条进入路径，宠物免疫和遮挡检测。它与传感器一起在节点上运行，因此在无法连接 broker 时仍然工作，broker 不在时保存事件，并发布到 `armor/radar/<节点>/events`；区域编辑器在节点的面板中。已在装有 LD2450 的电路板上使用；其他传感器尚未在电路板上运行过。
 * **每个传感器是谁，以及关闭其自带蓝牙：** 启动时，节点读取每个传感器的固件版本和蓝牙地址，默认关闭传感器自带的蓝牙（它不要求 PIN），并可在几分钟内把一个传感器的串口线交给管理员的电脑工具（透明串口桥）。面向管理员的 `GET /metrics`，以及设置的导出和全有或全无的导入，使之更加完整。
 * **无需线缆的诊断：** 在一次不干净的启动之后（崩溃、看门狗、电源跌落、内存分配失败），健康报告会在十分钟内说明原因；崩溃会留下核心转储（core dump），可在面板中查看、下载或删除；已保存的设置会在每次固件安装前被复制，并在更新损坏它们时恢复；管理员还可以通过服务器，用一次性令牌向节点索取诊断包或其日志。
 * **通过 HTTPS 并固定证书指纹进行接入:** `tools/adopt_node.py` 接受 `https://<地址>`,配合 `--fingerprint`(节点证书的 SHA-256,在承载请求的同一连接上校验)或 `--show-fingerprint` 读取指纹;对明文 HTTP 以及带固定地址或主机名的设备清单文件会给出警告,面板在导入这类文件时也会警告。
@@ -154,11 +154,11 @@ ARMOR-NODE-RADAR 是周界的眼睛。每个节点读取最多三个雷达或存
 | 接管刚刷写的节点 | 设置需要启动码：构建时的码（`CONFIG_ARMOR_SETUP_CODE`），或保存在闪存中并显示在 USB 控制台上的随机码；有机群密钥时为 `HMAC-SHA256(密钥, MAC)`；它也是设置用 Wi-Fi 的密钥（WPA2，绝不桥接） |
 | 从互联网访问面板 | 默认只响应家庭的私有网络（10/8、172.16/12、192.168/16、169.254/16、127/8，以及某些 VPN 使用的 100.64/10）；设置 `web.admin_sources` 可列出其他 IPv4 地址和网络（8 项，120 个字符）；除公开身份 `GET /api/v1/session` 外，其余一律拒绝；会把保存者自己锁在外面的列表会被拒绝 |
 | 通过 HTTP 明文访问面板 | 在 443 端口提供 HTTPS，证书由节点自己生成（自签名、存于闪存，显示 SHA-256 指纹以便比对）；面板可设为 http、https 或两者；会话 Cookie 始终为 HttpOnly 和 SameSite=Strict（TLS 下还有 Secure） |
-| 来自 GitHub 的伪造固件 | 只有 SHA-256 匹配且带有维护者密钥有效 Ed25519 签名的镜像才会被安装（`no_checksum`、`no_signature`、`bad_signature`、`checksum_mismatch`、`wrong_firmware`、`not_newer`、`version_mismatch` 会拒绝）；管理员手动上传不做校验：这是明确的限制 |
+| 来自 GitHub 的伪造固件 | 只有 SHA-256 匹配且带有维护者密钥有效 Ed25519 签名的镜像才会被安装（`no_checksum`、`no_signature`、`bad_signature`、`checksum_mismatch`、`wrong_firmware`、`not_newer`、`version_mismatch` 会拒绝）；只要 `security.ota_require_sig` 开启（默认），管理员手动上传的固件同样要核对签名 |
 | 劫持蓝牙设置 | 由设置码派生的 6 位 PIN，显示在 USB 控制台并对管理员可见；手机必须先输入才能写入设置；设置窗口时长为 `CONFIG_ARMOR_BLE_SETUP_MINUTES`（默认 10，范围 1 到 120） |
 | 造成危害的远程命令 | 两步操作，使用与该操作绑定的一次性令牌；只有服务器能向代理写入这些主题；暂停最长一小时；远程命令没有恢复出厂、擦除和深度睡眠 |
 | 拿到电路板的人读取存储的机密 | 可选（默认关闭，开关为 `security.seal_secrets` 或服务器的 `nodes.nvs_encryption`）：用 ChaCha20-Poly1305 保护密码、令牌、密钥、PIN 和哈希。它不加密闪存也不烧写 eFuse：密钥位于同一芯片的分区中，因此无法防御拿到电路板的人 |
-| 与代理的明文连接 | 可选 TLS（`mqtts://`），使用所有者自己的证书颁发机构（PEM 最大 2 KB）并检查名称；默认关闭。握手只在主机测试中运行过，没有在电路板上运行 |
+| 与代理的明文连接 | 可选 TLS（`mqtts://`），使用所有者自己的证书颁发机构（PEM 最大 2 KB）并检查名称；默认关闭。已在测试台的真实设备上试过 |
 | 传感器自带的蓝牙 | 默认情况下节点会关闭每个 LD 传感器的蓝牙（无需 PIN）；通向计算机的透明串口桥仅由管理员开启几分钟 |
 | 在不可信网络上接入节点 | `tools/adopt_node.py https://<地址> --fingerprint <SHA-256>` 在同一连接中校验证书；对明文 HTTP 和使用固定地址的机群文件给出警告 |
 | 危险的引脚 | 电路板的保留引脚从不提供；代理丢失时输出进入安全状态；两个功能不能共用一个引脚（已检查） |
@@ -172,7 +172,7 @@ ARMOR-NODE-RADAR 是周界的眼睛。每个节点读取最多三个雷达或存
 |---|---|
 | MQTT | `armor/node/<id>/{telemetry,health,info,command}`、`armor/health/<id>`（遗嘱为 `{"node_id":"..","online":false}`）、`armor/control/<id>/{command,result,maintenance}` 和 `armor/control/all/command`、`armor/device/<id>/<pin>/{state,set}`、`armor/radar/<id>/events`、`armor/radar/<id>/control/armed` |
 | 面板（HTTP 80、HTTPS 443） | 路由 `session`、`login`、`logout`、`setup`、`status`、`config`（+ export、import）、`wifi/scan`、`time`、`radars`（+ command）、`perimeter`（+ armed、learn、zone）、`pins`（+ command）、`bridge`（+ open、close、io）、`ota`（+ check、install、progress、copy、switch）、`account`、`ble-pin`、`log`、`coredump`、`factory-reset`、`reboot`；面向管理员的 `/metrics` 和 WebSocket `/ws/radar-map`；`tests/check_routes.py` 检查面板调用的每条路由都存在 |
-| 面板文字 | 78 个带八种语言文字的错误码（`panel/text.js` 中 884 行），由 `tests/check_panel_text.py` 检查 |
+| 面板文字 | 86 个带八种语言文字的错误码（`panel/text.js` 中 946 行），由 `tests/check_panel_text.py` 检查 |
 | 硬件 | 用于 LD2450、LD2461、LD2410、LD2412、LD2410S 和 MR24HPC1 的 3 个 UART（RX 16、17、18；TX 15、21、38）；SPI 接口的 W5500（MOSI 11、MISO 12、SCLK 13、CS 14、INT 10、RST 9、20 MHz）；I2C 上的 VEML7700（GPIO 1 和 2）；BOOT 按钮 |
 
 ## ⚙️ 配置
@@ -192,11 +192,11 @@ ARMOR-NODE-RADAR 是周界的眼睛。每个节点读取最多三个雷达或存
 | `system.login_limit_per_minute` | 30 (0-120) | 面板对所有人锁定登录前每分钟允许的错误密码次数（0 = 无全局限制）；可在 Studio（每个节点上的按钮）或通过 `POST /api/v1/admin/nodes/settings` 读取和修改，面板登录信息只使用一次，绝不保存 |
 | `security.ota_check_board` | on | 拒绝为另一种电路板（Wi-Fi 或以太网）构建的上传固件；镜像带有所属电路板的标记，节点在接收时读取 |
 | `security.ota_require_board_mark` | on | 同时拒绝不带电路板标记的镜像（较旧的固件）；要退回到标记出现之前的版本时请关闭 |
-| `security.control_require_sig` | on | 开启后，节点只执行服务器用该节点的密钥签名的、发给自己的命令（重启、暂停、等待等）；没有有效密钥时，所有命令都会被拒绝 It applies once the node has a key. |
+| `security.control_require_sig` | on | 开启时，节点仅在服务器用节点密钥签名后才执行发给它的命令（重启、暂停、等待等）。节点有了密钥后生效：没有密钥就无法核对签名，命令按代理送达的原样接受。 |
 | `security.command_key` | `""` | 节点的密钥，64 位十六进制数字（服务器 `GET /api/v1/admin/nodes/<id>/token` 返回的 `command_key`）；属于机密：可以被封存，且不会再次显示 |
 | `web.metrics_basic_over_http` | on | `/metrics` 是否也在未加密端口上接受用户名和密码（HTTP Basic）；关闭后仅限 HTTPS（会话 Cookie 在两个端口都有效） |
 
-现场调节的设置在面板中并保存在闪存里（例如 `system.reader_idle_ms`、`security.seal_secrets`、每分钟登录失败上限（30，范围 0 到 120）以及周界引擎的区域）；固件默认值在 `sdkconfig.defaults` 和 `sdkconfig.board.*` 中。16 MB 闪存包含 `nvs`（64 KB）、`otadata`、`phy_init`、两个 3 MB 槽位 `ota_0` 和 `ota_1`、`coredump`（128 KB）和 `nvs_keys`（4 KB）（`partitions.csv`）。
+现场调节的设置在面板中并保存在闪存里（例如 `system.reader_idle_ms`、`security.seal_secrets`、每分钟登录失败上限（30，范围 0 到 120）以及周界引擎的区域）；固件默认值在 `sdkconfig.defaults` 和 `sdkconfig.board.*` 中。16 MB 闪存包含 `nvs`（128 KB）、`otadata`、`phy_init`、两个 5 MB 槽位 `ota_0` 和 `ota_1`、`coredump`（256 KB）和 `nvs_keys`（4 KB）（`partitions.csv`）。
 
 ## 🚀 快速开始
 
@@ -236,7 +236,7 @@ python -I tools/armor_ci_validate.py
 | `test_node`, `test_base`, `test_shared`, `test_board_wifi` | 设置及其检查、引脚表、用户与会话、网络方案、共享基础和 Wi-Fi 电路板 |
 | `test_logic`, `test_perimeter`, `test_control`, `test_diag` | 引脚逻辑、周界引擎、两步控制命令和诊断 |
 | `test_mqtt_tls`, `test_release` | 与代理的 TLS 连接（仅主机）以及发布和签名检查 |
-| `check_panel_text`, `check_task_safety`, `check_save_paths`, `check_ble_session`, `check_routes`, `check_bridge_client` | Python：八种语言的面板文字（884 行）、任务、保存路径、受锁保护的蓝牙会话、路由和串口桥客户端 |
+| `check_panel_text`, `check_task_safety`, `check_save_paths`, `check_ble_session`, `check_routes`, `check_bridge_client` | Python：八种语言的面板文字（946 行）、任务、保存路径、受锁保护的蓝牙会话、路由和串口桥客户端 |
 
 网页面板还会在真实浏览器中对着模拟节点（`tools/panel_mock.mjs`）进行验证。LD2461 和存在传感器的解码器只与其手册中的示例相符。
 

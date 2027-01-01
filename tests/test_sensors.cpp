@@ -396,7 +396,29 @@ static void test_track_stabiliser() {
   CHECK(crowd.update(sixth, 1, 70200, out) >= 1 && crowd.update(sixth, 1, 70300, out) >= 1);
 }
 
+// A target that has been there since the start keeps its id to itself when the ids wrap at 255.
+static void test_ids_are_never_shared() {
+  TrackStabiliser stab;
+  Track out[kTracksPerRadar];
+  std::uint64_t now = 1000;
+  std::uint8_t fixed_id = 0;
+  bool shared = false, kept = true;
+  for (int i = 0; i < 600; ++i) {
+    Track pair[2] = {det(0, 1000), det(-6000 + 1500 * (i % 8), 5000)};
+    const std::size_t n = stab.update(pair, 2, now += 100, out);
+    if (i == 0) fixed_id = out[0].track_id;
+    bool seen = false;
+    for (std::size_t a = 0; a < n; ++a) {
+      if (out[a].x_mm == 0 && out[a].y_mm == 1000) { seen = true; kept = kept && out[a].track_id == fixed_id; }
+      for (std::size_t b = a + 1; b < n; ++b) shared = shared || out[a].track_id == out[b].track_id;
+    }
+    kept = kept && seen;
+  }
+  CHECK(kept && !shared);
+}
+
 int main() {
+  test_ids_are_never_shared();
   test_track_stabiliser();
   test_models();
   test_var_framer();

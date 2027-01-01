@@ -129,7 +129,7 @@ class Bridge:
         return answer
 
     def login(self, user: str, password: str) -> None:
-        self.json_call("POST", "login", {"username": user, "password": password})
+        self.json_call("POST", "login", {"user": user, "password": password})
 
     def open(self, sensor: int, baud: int, minutes: int) -> dict:
         opened = self.json_call("POST", "bridge/open", {"sensor": sensor, "baud": baud, "minutes": minutes})

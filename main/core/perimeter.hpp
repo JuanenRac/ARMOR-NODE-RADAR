@@ -124,10 +124,15 @@ class CountSmoother {
 
 // ---- the engine -------------------------------------------------------------------------------------------------------------------------
 
+// Where a radar stands on the shared plane and which way it looks. All zeros: at the origin, looking along y.
+struct Pose { int x_mm = 0, y_mm = 0, yaw_deg = 0; };
+
 struct Context {
   std::uint64_t now_ms = 0;
   bool night = false;     // local time is inside the night window
   bool armed = false;     // the server (or the panel) said the perimeter is armed; only the masking rule looks at it
+  bool blind = false;     // no radar is being heard: targets expire and zones clear as usual, but an empty frame says nothing about a covered sensor
+  std::array<Pose, kRadarCount> poses{};   // of radars 1 to 3: the range is measured from the radar that sees the target, the way it looks
 };
 
 struct ZoneState {
@@ -209,6 +214,21 @@ class Engine {
   }
   bool zone_is_active(std::size_t z) const { return z < kMaxZones && runtime_active_[z]; }
 
+  // Before the settings are replaced: what is still open is closed, so that nobody is left with a zone occupied or a sensor covered for ever. `out` must hold kMaxZones + 1 events to lose none.
+  std::size_t close(std::uint64_t now, Event* out, std::size_t capacity) {
+    Sink sink{out, capacity, 0, 0};
+    for (std::size_t z = 0; z < kMaxZones; ++z) {
+      ZoneState& state = zone_state_[z];
+      if (!state.occupied) continue;
+      state.occupied = state.latched = false;
+      state.last_dwell_s = static_cast<std::uint32_t>((now - state.since_ms) / 1000);
+      sink.add(Event{Event::Type::kZoneClear, static_cast<int>(z), 0, 0, static_cast<int>(state.last_dwell_s), 0, Movement::kStill, now});
+    }
+    if (masked_) { masked_ = false; sink.add(Event{Event::Type::kMaskingEnd, -1, 0, 0, 0, 0, Movement::kStill, now}); }
+    dropped_events_ += sink.dropped;
+    return sink.written;
+  }
+
   // One frame. The events are written to `out` (at most `capacity`; the rest are counted in dropped_events()). Returns how many.
   std::size_t update(const Track* tracks, std::size_t count, const Context& ctx, Event* out, std::size_t capacity) {
     Sink sink{out, capacity, 0, 0};
@@ -228,7 +248,8 @@ class Engine {
     std::size_t kept_count = 0;
     for (std::size_t i = 0; i < count && kept_count < kMaximumTracks; ++i) {
       const Track& t = tracks[i];
-      if (t.y_mm < config_.range_min_mm || t.y_mm > config_.range_max_mm) continue;
+      const double ahead = distance_ahead(t, ctx);
+      if (ahead < config_.range_min_mm || ahead > config_.range_max_mm) continue;
       bool excluded = false;
       for (std::size_t z = 0; z < kMaxZones && !excluded; ++z) if (on[z] && config_.zones[z].exclude && geometry::inside(config_.zones[z], t.x_mm, t.y_mm)) excluded = true;
       if (!excluded) kept[kept_count++] = &t;
@@ -244,7 +265,9 @@ class Engine {
     } else if (kept_count > 0) {
       last_target_ms_ = now;
       if (masked_) { masked_ = false; sink.add(Event{Event::Type::kMaskingEnd, -1, 0, 0, 0, 0, Movement::kStill, now}); }
-    } else if (!masked_ && now - last_target_ms_ >= static_cast<std::uint64_t>(config_.masking_minutes) * 60000ULL) {
+    } else if (ctx.blind) {
+      last_target_ms_ = now;   // silent radars are reported by their state; the wait starts again when they are heard
+    } else if (!masked_ &&now - last_target_ms_ >= static_cast<std::uint64_t>(config_.masking_minutes) * 60000ULL) {
       masked_ = true;
       sink.add(Event{Event::Type::kMasking, -1, 0, 0, config_.masking_minutes, 0, Movement::kStill, now});
     }
@@ -334,6 +357,15 @@ class Engine {
     int last_zone = -1;
     std::uint64_t last_zone_ms = 0;
   };
+
+  // How far in front of the radar that saw it a target is: the inverse of what calibration::apply did to put it on the shared plane.
+  static double distance_ahead(const Track& t, const Context& ctx) {
+    if (t.sensor_id < 1 || t.sensor_id > kRadarCount) return t.y_mm;
+    const Pose& pose = ctx.poses[t.sensor_id - 1];
+    if (pose.yaw_deg == 0) return static_cast<double>(t.y_mm) - pose.y_mm;
+    const double a = static_cast<double>(pose.yaw_deg) * geometry::kPi / 180.0;
+    return -static_cast<double>(t.x_mm - pose.x_mm) * std::sin(a) + static_cast<double>(t.y_mm - pose.y_mm) * std::cos(a);
+  }
 
   Tr* slot_of(const Track& t, std::uint64_t now, bool& created) {
     created = false;

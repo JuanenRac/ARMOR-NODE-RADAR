@@ -72,7 +72,7 @@ What the manual does **not** say, and the code therefore does not claim:
   or minus 60 degrees);
 * anything about the **LD2461**: the documents available are for the LD2450 only.
 
-No frame has been captured from a real module yet. The first thing to do on the bench is to record real UART bytes into a test fixture and
+The LD2450 is in use on real boards, but no frame of a real module is kept as a test fixture yet. The first thing to do on the bench is to record real UART bytes into a test fixture and
 check them against this decoder, and to read the module's firmware version from the panel.
 
 The firmware withholds telemetry until an ambient-light reading exists, because the contract requires `lux` and a made-up value would mislead

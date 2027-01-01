@@ -11,6 +11,7 @@
 #include "../main/core/node_config.hpp"
 #include "../main/core/offline_ring.hpp"
 #include "../main/core/perimeter.hpp"
+#include "../main/core/radar_calibration.hpp"
 #include "../main/core/radar_event.hpp"
 #include "../main/core/reflector_learner.hpp"
 #include "../main/core/storage_recovery.hpp"
@@ -45,13 +46,14 @@ struct Rig {
   Engine engine;
   std::uint64_t now = 1000000;
   std::vector<Event> events;
-  bool night = false, armed = false;
+  bool night = false, armed = false, blind = false;
+  std::array<Pose, kRadarCount> poses{};
   explicit Rig(const Config& c) : engine(c) {}
   void frame(std::initializer_list<Track> targets) {
     std::vector<Track> list(targets);
     Event out[16];
     Context ctx;
-    ctx.now_ms = now; ctx.night = night; ctx.armed = armed;
+    ctx.now_ms = now; ctx.night = night; ctx.armed = armed; ctx.blind = blind; ctx.poses = poses;
     const std::size_t n = engine.update(list.data(), list.size(), ctx, out, 16);
     for (std::size_t i = 0; i < n; ++i) events.push_back(out[i]);
     now += 100;
@@ -368,6 +370,7 @@ static void test_paths() {
 static void test_masking() {
   Config c = base_config();
   c.masking_minutes = 2;
+  c.masking_armed_only = true;
   Rig rig(c);
   rig.frames(1300, {});   // 130 s of nothing, not armed: no suspicion
   CHECK(rig.count(Type::kMasking) == 0 && !rig.engine.masked());
@@ -394,6 +397,104 @@ static void test_masking() {
   r3.armed = true;
   r3.frames(5000, {});
   CHECK(r3.count(Type::kMasking) == 0);
+}
+
+static void test_masking_works_as_configured_out_of_the_box() {
+  Config c = base_config();
+  CHECK(!c.masking_armed_only);          // nothing sends the armed state, so the rule must not wait for it
+  c.masking_minutes = 1;
+  Rig rig(c);
+  rig.frames(610, {});
+  CHECK(rig.count(Type::kMasking) == 1);
+}
+
+// With every radar silent the engine still runs: what was occupied clears, and nothing is said about a covered sensor.
+static void test_silent_radars() {
+  Config c = base_config();
+  c.masking_minutes = 1;
+  c.zones[0] = zone("yard", -1000, 2000, 2000, 2000);
+  Rig rig(c);
+  rig.frames(5, {tr(1, -900, 2100)});   // by the edge: not held
+  CHECK(rig.count(Type::kZoneOccupied) == 1);
+  rig.blind = true;
+  rig.frames(700, {});                  // 70 s with nothing heard
+  CHECK(rig.count(Type::kZoneClear) == 1 && !rig.engine.zone(0).occupied);
+  CHECK(rig.count(Type::kMasking) == 0);
+  rig.blind = false;
+  rig.frame({});                        // heard again: the wait for "covered" starts now
+  CHECK(rig.count(Type::kMasking) == 0);
+  rig.frames(610, {});
+  CHECK(rig.count(Type::kMasking) == 1);
+}
+
+// The range is measured from the radar that sees the target, the way it looks, and not along the shared plane.
+static void test_range_of_a_turned_radar() {
+  config::RadarLine line;
+  line.yaw_deg = 90;                    // positive: counter-clockwise seen from above, so straight ahead goes to the left
+  const Track turned = calibration::apply(tr(1, 0, 1000), line);
+  CHECK(turned.x_mm == -1000 && turned.y_mm == 0);
+  line.yaw_deg = 120;
+  line.offset_x_mm = 200;
+  line.offset_y_mm = -100;
+  const Track seen = calibration::apply(tr(1, 0, 3000, 0, 2), line);
+  CHECK(seen.y_mm < 0);                 // behind the plane's x axis, three metres in front of the radar
+  Config c = base_config();
+  c.range_min_mm = 500;
+  c.zones[0] = zone("side", seen.x_mm - 500, seen.y_mm - 500, 1000, 1000);
+  Rig rig(c);
+  rig.poses[1] = Pose{line.offset_x_mm, line.offset_y_mm, line.yaw_deg};
+  rig.frames(3, {seen});
+  CHECK(rig.count(Type::kZoneOccupied) == 1 && rig.engine.raw_count() == 1);
+  // nearer than the minimum in front of that radar, although far from the plane's x axis
+  rig.frames(3, {calibration::apply(tr(1, 0, 300, 0, 2), line)});
+  CHECK(rig.engine.raw_count() == 0);
+}
+
+// Replacing the settings closes what is open, so that nobody keeps a zone occupied for ever.
+static void test_close_before_new_settings() {
+  Config c = base_config();
+  c.masking_minutes = 1;
+  c.zones[0] = zone("yard", -1000, 2000, 2000, 2000);
+  Rig rig(c);
+  rig.frames(610, {});
+  rig.frames(5, {tr(1, 0, 3000)});
+  Event out[kMaxZones + 1];
+  std::size_t n = rig.engine.close(rig.now, out, kMaxZones + 1);
+  CHECK(n == 1 && out[0].type == Type::kZoneClear && out[0].index == 0);
+  CHECK(rig.engine.close(rig.now, out, kMaxZones + 1) == 0);   // once
+  Rig covered(c);
+  covered.frames(610, {});
+  n = covered.engine.close(covered.now, out, kMaxZones + 1);
+  CHECK(n == 1 && out[0].type == Type::kMaskingEnd && !covered.engine.masked());
+}
+
+static void test_event_budget_and_ring_priority() {
+  radarevent::EventBudget budget;
+  unsigned crossings = 0;
+  for (int i = 0; i < 100; ++i) crossings += budget.take(radarevent::Kind::kTripwire, 1000) ? 1 : 0;
+  CHECK(crossings == 30);
+  unsigned zones = 0;
+  for (int i = 0; i < 100; ++i) zones += budget.take(radarevent::Kind::kZoneOccupied, 1000) ? 1 : 0;
+  CHECK(zones == 20);
+  unsigned alarms = 0;
+  for (int i = 0; i < 100; ++i) alarms += budget.take(radarevent::Kind::kMasking, 1000) ? 1 : 0;
+  CHECK(alarms == 10);
+  CHECK(!budget.take(radarevent::Kind::kTripwire, 11000) && budget.take(radarevent::Kind::kMasking, 11000));   // ten seconds give back ten, for the alarms first
+
+  const offline::Ring::Disposable movement = [](const offline::Message& m) { return radarevent::is_movement_payload(m.payload); };
+  radarevent::Event crossing, occupied;
+  crossing.kind = radarevent::Kind::kTripwire;
+  occupied.kind = radarevent::Kind::kZoneOccupied;
+  const std::string moved = radarevent::to_json("node-1", 1, 1, crossing), alarm = radarevent::to_json("node-1", 1, 2, occupied);
+  offline::Ring ring;
+  ring.push("t", alarm, false, movement);
+  for (std::size_t i = 1; i < offline::kMaxMessages; ++i) ring.push("t", moved, false, movement);
+  ring.push("t", moved, false, movement);
+  CHECK(ring.size() == offline::kMaxMessages && ring.front().payload == alarm && ring.dropped() == 1);
+  offline::Ring alarms_only;
+  for (std::size_t i = 0; i < offline::kMaxMessages; ++i) alarms_only.push("t", alarm, false, movement);
+  alarms_only.push("t", moved, false, movement);   // a crossing does not push a zone event out
+  CHECK(alarms_only.size() == offline::kMaxMessages && alarms_only.at(offline::kMaxMessages - 1).payload == alarm);
 }
 
 static void test_classes_in_engine() {
@@ -602,6 +703,18 @@ static void test_transfer() {
   config::Settings out;
   config::Problems problems;
   CHECK(config::import_document(file, target, out, problems) && out.node_name == "Yard" && out.mqtt.password == "secret-pass" && out.perimeter.zones[0].name == "yard" && out.perimeter.enabled);
+  // a file exported without the key of the orders leaves the node's own key; what else it does not say starts from a new node
+  config::Settings keyed = config::default_settings("000000");
+  keyed.command_key = std::string(64, 'a');
+  keyed.node_name = "Old";
+  config::Settings source_keyed = source;
+  source_keyed.command_key = std::string(64, 'b');
+  config::Settings merged;
+  CHECK(config::import_document(config::export_document(source_keyed, "0.7.9", false), config::import_base(keyed, "000000"), merged, problems));
+  CHECK(merged.command_key == keyed.command_key && merged.node_name == "Yard");
+  CHECK(config::import_document(config::export_document(source_keyed, "0.7.9", true), config::import_base(keyed, "000000"), merged, problems));
+  CHECK(merged.command_key == source_keyed.command_key);
+  CHECK(config::import_base(keyed, "000000").node_name != "Old");
   // a bare settings document is the panel's own form
   CHECK(config::import_document(config::to_json(source, true), target, out, problems) && out.node_name == "Yard");
   const auto refused = [&](const std::string& text, const char* path, const char* code) {
@@ -683,7 +796,10 @@ static void test_metrics_and_events() {
   CHECK(!change.should_send(Stream::kOnChange, more, 1, 3000) && change.should_send(Stream::kOnChange, more, 1, 3500));   // keepalive after two seconds
   Track renamed[1] = {tr(9, 400, 3000)};
   CHECK(change.should_send(Stream::kOnChange, renamed, 1, 3600));   // another identity
-  CHECK(events.should_send(Stream::kEventsOnly, a, 2, 1000) && !events.should_send(Stream::kEventsOnly, more, 2, 5000) && events.should_send(Stream::kEventsOnly, more, 2, 11001));
+  // events only: every reading while somebody is there, the one that says they left, and then an empty area every ten seconds
+  CHECK(events.should_send(Stream::kEventsOnly, a, 0, 1000) && !events.should_send(Stream::kEventsOnly, a, 0, 2000));
+  CHECK(events.should_send(Stream::kEventsOnly, a, 2, 3000) && events.should_send(Stream::kEventsOnly, a, 2, 3100));   // a pass of five seconds is not missed
+  CHECK(events.should_send(Stream::kEventsOnly, a, 0, 3200) && !events.should_send(Stream::kEventsOnly, a, 0, 8000) && events.should_send(Stream::kEventsOnly, a, 0, 13201));
   CHECK(std::string(stream_text(Stream::kLive)) == "live" && std::string(stream_text(Stream::kOnChange)) == "change" && std::string(stream_text(Stream::kEventsOnly)) == "events");
 
   using namespace storagerecovery;
@@ -808,6 +924,11 @@ int main() {
   test_tripwire();
   test_paths();
   test_masking();
+  test_masking_works_as_configured_out_of_the_box();
+  test_silent_radars();
+  test_range_of_a_turned_radar();
+  test_close_before_new_settings();
+  test_event_budget_and_ring_priority();
   test_classes_in_engine();
   test_learner();
   test_jam();

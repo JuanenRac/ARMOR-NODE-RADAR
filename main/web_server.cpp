@@ -1214,6 +1214,7 @@ esp_err_t post_perimeter_armed(httpd_req_t* r) {
   const json::Value* armed = in.get("armed");
   if (armed == nullptr || !armed->is_bool()) return send_error(r, 422, "invalid_command");
   perimeter_rt::set_armed(armed->boolean);
+  ESP_LOGI(kTag, "perimeter %s by \"%s\"", armed->boolean ? "armed" : "disarmed", who.user.c_str());
   return send_ok(r);
 }
 

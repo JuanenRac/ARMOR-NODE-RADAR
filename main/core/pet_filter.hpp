@@ -17,6 +17,8 @@ struct Rule {
 
 inline bool looks_like_pet(const presence::Reading& r, const Rule& rule) {
   if (!rule.enabled || !r.valid || !r.present || r.distance_cm < 0 || r.distance_cm > rule.max_distance_cm) return false;
+  // some energy must have been measured: a sensor that only says "present" (no moving or stationary target, no energy) has nothing to tell an animal from a person by
+  if (!(r.moving && r.moving_energy >= 0) && !(r.stationary && r.static_energy >= 0)) return false;
   // every kind of target that exists must be weak (and an energy that is not known is not weak)
   const bool moving_weak = !r.moving || (r.moving_energy >= 0 && r.moving_energy <= rule.max_energy);
   const bool still_weak = !r.stationary || (r.static_energy >= 0 && r.static_energy <= rule.max_energy);

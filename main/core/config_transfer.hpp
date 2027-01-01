@@ -22,6 +22,14 @@ inline std::string export_document(const Settings& settings, const std::string& 
   return w.str();
 }
 
+// What a file loaded onto a node is read on top of: a node that has never been set up, so that nothing the file does not say is kept, except the key that signs the orders of the server. An export
+// may leave it out, and a node must not lose its key (and with it the check of every order) to a file that says nothing about it.
+inline Settings import_base(const Settings& current, std::string_view mac_tail) {
+  Settings base = default_settings(mac_tail);
+  base.command_key = current.command_key;
+  return base;
+}
+
 // Reads a document to be loaded onto `base`; `out` holds the result only when this returns true (and then every setting has been checked). `problems` says what is wrong otherwise, with the
 // path of the setting ("format", "schema", "config" or the path inside the settings).
 inline bool import_document(std::string_view text, const Settings& base, Settings& out, Problems& problems) {

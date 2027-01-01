@@ -287,6 +287,13 @@ void on_wifi_event(void*, esp_event_base_t, int32_t event_id, void* data) {
   }
 }
 
+// A step of bringing the network up that fails is said and answers false: start() then answers false and the node goes on without a network (it stays reachable by Bluetooth and the serial
+// port) instead of aborting and restarting in a loop.
+bool step(esp_err_t result, const char* what) {
+  if (result != ESP_OK) ESP_LOGE(kTag, "%s failed: %s", what, esp_err_to_name(result));
+  return result == ESP_OK;
+}
+
 // The name, and either DHCP or the fixed address, mask, gateway and DNS of the settings.
 bool apply_ip(esp_netif_t* netif, const config::Settings& s, const std::string& hostname) {
   esp_netif_set_hostname(netif, hostname.c_str());
@@ -300,8 +307,10 @@ bool apply_ip(esp_netif_t* netif, const config::Settings& s, const std::string& 
   info.ip.addr = esp_netif_htonl(address);
   info.netmask.addr = esp_netif_htonl(mask);
   info.gw.addr = esp_netif_htonl(gateway);
-  ESP_ERROR_CHECK(esp_netif_dhcpc_stop(netif));
-  ESP_ERROR_CHECK(esp_netif_set_ip_info(netif, &info));
+  if (!step(esp_netif_dhcpc_stop(netif), "stopping DHCP") || !step(esp_netif_set_ip_info(netif, &info), "setting the fixed address")) {
+    esp_netif_dhcpc_start(netif);
+    return false;
+  }
   const std::string servers[2] = {s.ip.dns1.empty() ? s.ip.gateway : s.ip.dns1, s.ip.dns2};
   const esp_netif_dns_type_t kinds[2] = {ESP_NETIF_DNS_MAIN, ESP_NETIF_DNS_BACKUP};
   for (int i = 0; i < 2; ++i) {
@@ -327,9 +336,9 @@ wifi_auth_mode_t auth_mode(config::WifiSecurity security) {
 
 bool set_access_point(const netplan::Plan& plan) {
   wifi_config_t ap{};
-  std::strncpy(reinterpret_cast<char*>(ap.ap.ssid), plan.ap.ssid.c_str(), sizeof ap.ap.ssid - 1);
+  netplan::copy_field(ap.ap.ssid, plan.ap.ssid);
   ap.ap.ssid_len = static_cast<std::uint8_t>(plan.ap.ssid.size());
-  if (plan.ap.security != config::WifiSecurity::kOpen) std::strncpy(reinterpret_cast<char*>(ap.ap.password), plan.ap.password.c_str(), sizeof ap.ap.password - 1);
+  if (plan.ap.security != config::WifiSecurity::kOpen) netplan::copy_field(ap.ap.password, plan.ap.password);
   ap.ap.channel = static_cast<std::uint8_t>(plan.ap.channel);
   ap.ap.authmode = auth_mode(plan.ap.security);
   ap.ap.ssid_hidden = plan.ap.hidden ? 1 : 0;
@@ -343,8 +352,8 @@ bool set_access_point(const netplan::Plan& plan) {
 
 wifi_config_t station_wifi_config(const config::Network& network) {
   wifi_config_t sta{};
-  std::strncpy(reinterpret_cast<char*>(sta.sta.ssid), network.ssid.c_str(), sizeof sta.sta.ssid - 1);
-  std::strncpy(reinterpret_cast<char*>(sta.sta.password), network.password.c_str(), sizeof sta.sta.password - 1);
+  netplan::copy_field(sta.sta.ssid, network.ssid);
+  netplan::copy_field(sta.sta.password, network.password);
   sta.sta.threshold.authmode = network.password.empty() ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA_PSK;
   sta.sta.pmf_cfg.capable = true;
   sta.sta.pmf_cfg.required = false;
@@ -453,14 +462,14 @@ bool start(const config::Settings& s, const netplan::Plan& plan) {
   esp_read_mac(mac, ESP_MAC_ETH);   // the one the set-up code and the access point name are made from, on both boards (the panel and the adoption tools quote it)
   g_status.mac = mac_text(mac);
 
-  ESP_ERROR_CHECK(esp_netif_init());
-  ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &on_wifi_event, nullptr));
-  ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &on_ip_event, nullptr));
-  ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_LOST_IP, &on_ip_lost, nullptr));
+  if (!step(esp_netif_init(), "the network stack")) return false;
+  if (!step(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &on_wifi_event, nullptr), "registering the network events")) return false;
+  if (!step(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &on_ip_event, nullptr), "registering the network events")) return false;
+  if (!step(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_LOST_IP, &on_ip_lost, nullptr), "registering the network events")) return false;
 #if !defined(ARMOR_BOARD_S3_WIFI)
-  ESP_ERROR_CHECK(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, &on_eth_event, nullptr));
-  ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, &on_ip_event, nullptr));
-  ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_LOST_IP, &on_ip_lost, nullptr));
+  if (!step(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, &on_eth_event, nullptr), "registering the network events")) return false;
+  if (!step(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, &on_ip_event, nullptr), "registering the network events")) return false;
+  if (!step(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_LOST_IP, &on_ip_lost, nullptr), "registering the network events")) return false;
 #endif
 
   const bool wired = plan.layout == netplan::Layout::kEthernet || plan.layout == netplan::Layout::kEthernetBridgedAp || plan.layout == netplan::Layout::kEthernetWithAp;
@@ -490,13 +499,13 @@ bool start(const config::Settings& s, const netplan::Plan& plan) {
     esp_netif_config_t eth_netif_config = {.base = &eth_config, .driver = nullptr, .stack = ESP_NETIF_NETSTACK_DEFAULT_ETH};
     if (g_eth != nullptr) {
       eth_netif = esp_netif_new(&eth_netif_config);
-      ESP_ERROR_CHECK(esp_netif_attach(eth_netif, esp_eth_new_netif_glue(g_eth)));
+      if (!step(esp_netif_attach(eth_netif, esp_eth_new_netif_glue(g_eth)), "attaching the cable")) return false;
     }
     esp_netif_inherent_config_t ap_config = ESP_NETIF_INHERENT_DEFAULT_WIFI_AP();
     ap_config.flags = ESP_NETIF_FLAG_AUTOUP;  // the one flag an access-point port keeps
     ap_config.ip_info = nullptr;              // the port has no address of its own
     esp_netif_t* ap_netif = esp_netif_create_wifi(WIFI_IF_AP, &ap_config);
-    ESP_ERROR_CHECK(esp_wifi_set_default_wifi_ap_handlers());
+    if (!step(esp_wifi_set_default_wifi_ap_handlers(), "the access point handlers")) return false;
 
     esp_netif_inherent_config_t bridge_config = ESP_NETIF_INHERENT_DEFAULT_BR();
     esp_netif_config_t bridge_netif_config = {.base = &bridge_config, .driver = nullptr, .stack = ESP_NETIF_NETSTACK_DEFAULT_BR};
@@ -506,16 +515,16 @@ bool start(const config::Settings& s, const netplan::Plan& plan) {
     std::memcpy(bridge_config.mac, mac, 6);
     g_ip_netif = esp_netif_new(&bridge_netif_config);
     esp_netif_br_glue_handle_t glue = esp_netif_br_glue_new();
-    if (eth_netif != nullptr) ESP_ERROR_CHECK(esp_netif_br_glue_add_port(glue, eth_netif));
-    ESP_ERROR_CHECK(esp_netif_br_glue_add_wifi_port(glue, ap_netif));
-    ESP_ERROR_CHECK(esp_netif_attach(g_ip_netif, glue));
+    if (eth_netif != nullptr && !step(esp_netif_br_glue_add_port(glue, eth_netif), "bridging the cable")) return false;
+    if (!step(esp_netif_br_glue_add_wifi_port(glue, ap_netif), "bridging the access point")) return false;
+    if (!step(esp_netif_attach(g_ip_netif, glue), "attaching the bridge")) return false;
     apply_ip(g_ip_netif, s, plan.hostname);
     if (g_eth != nullptr) {
       bool promiscuous = true;  // the frames are forwarded by the bridge, so the MAC must pass them all
       esp_eth_ioctl(g_eth, ETH_CMD_S_PROMISCUOUS, &promiscuous);
-      ESP_ERROR_CHECK(esp_eth_start(g_eth));
+      if (!step(esp_eth_start(g_eth), "starting the cable")) g_status.ethernet_ok = false;
     }
-    ESP_ERROR_CHECK(esp_wifi_start());
+    if (!step(esp_wifi_start(), "starting Wi-Fi")) return false;
     wifi_tune(plan);
     g_wifi_running = true;
     return true;
@@ -524,9 +533,14 @@ bool start(const config::Settings& s, const netplan::Plan& plan) {
   if (wired && g_eth != nullptr) {
     esp_netif_config_t eth_config = ESP_NETIF_DEFAULT_ETH();
     eth_netif = esp_netif_new(&eth_config);
-    ESP_ERROR_CHECK(esp_netif_attach(eth_netif, esp_eth_new_netif_glue(g_eth)));
-    g_ip_netif = eth_netif;
-    apply_ip(eth_netif, s, plan.hostname);
+    if (step(esp_netif_attach(eth_netif, esp_eth_new_netif_glue(g_eth)), "attaching the cable")) {
+      g_ip_netif = eth_netif;
+      apply_ip(eth_netif, s, plan.hostname);
+    } else {
+      g_status.ethernet_ok = false;
+      g_eth = nullptr;   // it is not started
+      if (!plan.ap.enabled) return false;
+    }
   }
 #endif
   if (plan.ap.enabled || station) {
@@ -539,9 +553,16 @@ bool start(const config::Settings& s, const netplan::Plan& plan) {
     if (!wifi_setup(s, plan, station)) return false;
   }
 #if !defined(ARMOR_BOARD_S3_WIFI)
-  if (g_eth != nullptr) ESP_ERROR_CHECK(esp_eth_start(g_eth));
+  if (g_eth != nullptr && !step(esp_eth_start(g_eth), "starting the cable")) {
+    g_status.ethernet_ok = false;
+    if (!plan.ap.enabled) return false;
+  }
 #endif
-  if (plan.ap.enabled || station) { ESP_ERROR_CHECK(esp_wifi_start()); wifi_tune(plan); g_wifi_running = true; }
+  if (plan.ap.enabled || station) {
+    if (!step(esp_wifi_start(), "starting Wi-Fi")) return false;
+    wifi_tune(plan);
+    g_wifi_running = true;
+  }
   if (station) xTaskCreate(link_watchdog_task, "net-link-wd", 4096, nullptr, 2, nullptr);
   return true;
 }

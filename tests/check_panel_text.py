@@ -129,6 +129,21 @@ def check_backup_switch(table, problems):
             problems.append(f"the panel has no text for {key}")
 
 
+def check_headings_and_promises(table, problems) -> None:
+    """A positive heading turns a radar to the left, and the downloaded settings are said to hold passwords."""
+    app = (ROOT / "panel" / "app.js").read_text(encoding="utf-8")
+    if "spreadRadars([75, 0, -75])" not in app:
+        problems.append("the 270 degree button must turn radar 1 to the left (+75) and radar 3 to the right (-75)")
+    text = (ROOT / "panel" / "text.js").read_text(encoding="utf-8")
+    rows = {line.split(":", 1)[0].strip(): line for line in text.splitlines() if line.startswith("  ") and ": [" in line}
+    if "turns it to the left" not in rows.get("tip_yawDeg", ""):
+        problems.append("tip_yawDeg must say that a positive heading turns the radar to the left")
+    if "are included" not in rows.get("tip_exportConfig", ""):
+        problems.append("tip_exportConfig must say that the passwords are included in the file")
+    if "state_frozen" not in rows:
+        problems.append("state_frozen is missing")
+
+
 def main():
     text = (ROOT / "panel" / "text.js").read_text(encoding="utf-8")
     table = rows(text)
@@ -155,6 +170,7 @@ def main():
     check_panel_features(table, problems)
     check_menu_split(table, problems)
     check_flat_line(table, problems)
+    check_headings_and_promises(table, problems)
     check_address_card(table, problems)
     check_backup_switch(table, problems)
     if problems:

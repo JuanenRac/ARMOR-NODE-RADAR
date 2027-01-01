@@ -8,7 +8,8 @@ rem   tools\flash.bat perimetro-1 COM5 monitor  ... and then shows its serial lo
 rem   tools\flash.bat perimetro-1 COM5 erase    erases the whole flash first: the settings and users of the node go too (a clean start)
 rem The words s3-eth, s3-wifi, monitor and erase may come in any order after the port. An image is for ONE board: use the one of the board you flash.
 rem
-rem Without "erase" the settings and the users stored in the node survive a new firmware.
+rem Without "erase" the settings and the users stored in the node survive a new firmware: the image is cut (tools\split_image.py) and only the bootloader, the partition
+rem table, the boot slot record and the application are written, never the settings store.
 rem
 rem The board is put in download mode by esptool itself over the native USB port. If it does not answer, hold BOOT, press and
 rem release RESET, release BOOT, and run this again.
@@ -39,7 +40,13 @@ if not exist "%ROOT%\dist\%IMAGE%.bin" (
   goto fail
 )
 if "%ERASE%"=="1" "%PY%" -m esptool --chip esp32s3 -p %PORT% erase_flash || goto fail
-"%PY%" -m esptool --chip esp32s3 -p %PORT% -b 460800 write_flash 0x0 "%ROOT%\dist\%IMAGE%.bin" || goto fail
+if "%ERASE%"=="1" "%PY%" -m esptool --chip esp32s3 -p %PORT% -b 460800 write_flash 0x0 "%ROOT%\dist\%IMAGE%.bin" || goto fail
+if "%ERASE%"=="1" goto written
+rem The whole image would blank the settings store: it is cut first, and the offsets are those of partitions.csv.
+set PARTS=%ROOT%\dist\%IMAGE%.parts
+"%PY%" -I "%ROOT%\tools\split_image.py" "%ROOT%\dist\%IMAGE%.bin" "%PARTS%" || goto fail
+"%PY%" -m esptool --chip esp32s3 -p %PORT% -b 460800 write_flash 0x0 "%PARTS%\boot.bin" 0x29000 "%PARTS%\otadata.bin" 0x70000 "%PARTS%\app.bin" || goto fail
+:written
 echo.
 echo Written. Press RESET on the board.
 if "%MONITOR%"=="1" "%PY%" -m serial.tools.miniterm %PORT% 115200

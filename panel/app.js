@@ -327,9 +327,13 @@ function formatUptime(seconds) {
 const reasonText = code => (L["reason" + code.charAt(0).toUpperCase() + code.slice(1)] ? t("reason" + code.charAt(0).toUpperCase() + code.slice(1)) : t("reasonOther"));
 
 // A line nothing drives is still "garbled" for the node; only its state text tells it apart.
-function lineState(r) { return r.state === "garbled" && String(r.state_text || "").startsWith("flat line") ? "flat" : r.state; }
+function lineState(r) {
+  const text = String(r.state_text || "");
+  if (r.state === "garbled" && text.startsWith("flat line")) return "flat";
+  return r.state === "reporting" && text.startsWith("frozen") ? "frozen" : r.state;
+}
 function radarStateText(state) { return t("state_" + state); }
-function statePill(state) { return el("span", { class: "pill " + (state === "reporting" ? "ok" : state === "disabled" ? "" : state === "silent" || state === "garbled" || state === "flat" || state === "bridge" ? "warn" : "bad") }, radarStateText(state).split(":")[0]); }
+function statePill(state) { return el("span", { class: "pill " + (state === "reporting" ? "ok" : state === "disabled" ? "" : state === "silent" || state === "garbled" || state === "flat" || state === "frozen" || state === "bridge" ? "warn" : "bad") }, radarStateText(state).split(":")[0]); }
 
 function overviewPage() {
   const s = S.status;
@@ -1484,7 +1488,7 @@ function mapPage() {
   return el("div", {}, card(t("mapTitle"), canvas, mapStatusNode,
     el("div", { class: "actions" },
       el("button", { class: "b", tip: "spread360", disabled: !isAdmin(), onclick: () => spreadRadars([0, 120, -120]) }, t("spread360")),
-      el("button", { class: "b", tip: "spread270", disabled: !isAdmin(), onclick: () => spreadRadars([-75, 0, 75]) }, t("spread270"))),
+      el("button", { class: "b", tip: "spread270", disabled: !isAdmin(), onclick: () => spreadRadars([75, 0, -75]) }, t("spread270"))),
     same && S.cfg.radars.filter(r => r.enabled).length > 1 ? note(t("mapSameHeading"), "warn") : null, isDirty() ? note(t("mapUnsaved"), "warn") : null, note(t("mapNote"), "info")));
 }
 

@@ -4,6 +4,33 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Two targets never share a track id:** when the ids wrap at 255 an id that a live track still has is skipped.
+- **Silent radars no longer freeze the perimeter:** with every radar silent the engine keeps running, zones clear and no covered-sensor alarm is raised.
+- **The range is measured from each radar** the way it looks, so a turned radar (for instance at 120 degrees) no longer loses the targets in front of it.
+- **Saving new perimeter settings closes what was open** (`zone_clear`, `masking_end`) instead of leaving a zone occupied for ever.
+- **The covered-sensor rule works as it comes:** `perimeter.masking.armed_only` is now off by default, because nothing sends the node the armed state. A stored setting keeps its value. Who arms or disarms is written to the log.
+- **A burst of crossings no longer hides a zone event or an alarm:** the 60 events a minute keep room for them, and the 30 events kept during a broker outage lose the oldest crossing or loitering event first.
+- **Stream mode `events` no longer misses a quick pass:** every reading is sent while there is a target; only an empty area is spaced to ten seconds.
+- **Loading a settings file keeps the node's key of the orders** when the file does not carry one.
+- **A change of users that cannot be written to flash is not made** and answers `storage`, for a new password, a role and a removal as well as for a new user.
+- **Wi-Fi names of 32 characters and keys of 64 are used whole.**
+- **A fault of the settings storage or of the network no longer restarts the node for ever:** it is logged and the node goes on, without what failed.
+- **Pet immunity needs a measured energy:** a sensor that only says "present" (LD2410S) is no longer taken for an animal.
+- **`tools/flash.bat` without `erase` keeps the settings and users of the node:** the image is written in parts that leave the settings store alone.
+- **`tools/serial_bridge_client.py` signs in:** it sends the user under the name the node reads.
+- **Turning a radar:** the help says that a positive heading turns it to the left, and the 270 degree button now puts radar 1 on the left and radar 3 on the right.
+- **The text of the settings download** says that the passwords are included in the file.
+
+### Added
+
+- **A frozen tracker is told apart:** the same frame with targets for five minutes is shown as *frozen* in the panel and in the log, in the eight languages.
+
+### Changed
+
+- The documentation says what has been tried on real boards and what has not, and no longer says that `TOGGLE` is taken from the broker or that pins stay as they are while the node is paused.
+
 ## [0.8.2.4] - Silent presence sensors and protected settings
 
 ### Fixed
