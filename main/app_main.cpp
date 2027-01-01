@@ -35,6 +35,7 @@ extern "C" {
 #include "github_update.hpp"
 #include "clock_sync.hpp"
 #include "improv_serial.hpp"
+#include "core/update_confirm.hpp"
 #include "core/image_board.hpp"
 #include "core/network_plan.hpp"
 #include "core/radar_report.hpp"
@@ -99,10 +100,13 @@ void boot_button_task(void*) {
 }
 #endif
 
-// A freshly installed firmware is on probation: once the panel is up and has stayed up for a while, it is confirmed; if the panel could
-// not start, the boot loader is told to go back to the previous image now.
+// A freshly installed firmware is on probation (core/update_confirm.hpp): with its panel up it is confirmed once the node has the address it is set up for (its own access point counts only when no
+// network is set up); without that for five minutes, or when the panel could not start, the boot loader goes back to the previous image.
+constexpr std::uintptr_t kPanelOk = 1, kNeedsAddress = 2;
+constexpr std::uint32_t kConfirmDeadlineS = 300;
 void confirm_firmware_task(void* argument) {
-  const bool panel_ok = argument != nullptr;
+  const auto flags = reinterpret_cast<std::uintptr_t>(argument);
+  const bool panel_ok = (flags & kPanelOk) != 0;
   const esp_partition_t* running = esp_ota_get_running_partition();
   esp_ota_img_states_t state;
   if (esp_ota_get_state_partition(running, &state) == ESP_OK && state == ESP_OTA_IMG_PENDING_VERIFY) {
@@ -110,21 +114,24 @@ void confirm_firmware_task(void* argument) {
       ESP_LOGE(kTag, "the new firmware could not start its panel: going back to the previous one");
       esp_ota_mark_app_invalid_rollback_and_reboot();
     }
-    vTaskDelay(pdMS_TO_TICKS(30000));
-    // A panel that is up is not enough: a node that cannot be reached (no address from the network, no access point of its own) would stay that way and need a cable to be rescued. The image
-    // is confirmed once the node can be reached, and goes back to the previous one when five minutes pass without.
-    bool reachable = false;
-    for (int waited = 0; waited < 300 && !reachable; waited += 5) {
+    armor::update_confirm::Facts facts;
+    facts.needs_address = (flags & kNeedsAddress) != 0;
+    auto verdict = armor::update_confirm::Verdict::kWait;
+    while (verdict == armor::update_confirm::Verdict::kWait) {
+      vTaskDelay(pdMS_TO_TICKS(5000));
       const armor::network::Status link = armor::network::status();
-      reachable = link.has_ip || link.ap_active;
-      if (!reachable) vTaskDelay(pdMS_TO_TICKS(5000));
+      facts.has_address = link.has_ip;
+      facts.own_ap = link.ap_active;
+      facts.up_s += 5;
+      verdict = armor::update_confirm::judge(facts, kConfirmDeadlineS);
     }
-    if (!reachable) {
-      ESP_LOGE(kTag, "the new firmware could not be reached on any network: going back to the previous one");
+    if (verdict == armor::update_confirm::Verdict::kGoBack) {
+      ESP_LOGE(kTag, "the new firmware has %s: going back to the previous one", facts.needs_address ? "no address from the network" : "no way to be reached");
       esp_ota_mark_app_invalid_rollback_and_reboot();
+    } else {
+      esp_ota_mark_app_valid_cancel_rollback();
+      ESP_LOGI(kTag, "the new firmware is confirmed");
     }
-    esp_ota_mark_app_valid_cancel_rollback();
-    ESP_LOGI(kTag, "the new firmware is confirmed");
   }
   // The image that runs is a good one once its panel has stayed up (nothing is written while it is still on probation): it may be gone back to by hand.
   if (panel_ok) {
@@ -246,7 +253,9 @@ extern "C" void app_main() {
   for (const armor::config::MappedPin& pin : settings.pins) if (pin.gpio == 0 && pin.mode != armor::config::PinMode::kDisabled) button_is_a_pin = true;
   if (!button_is_a_pin) xTaskCreate(boot_button_task, "boot-button", 3072, nullptr, 2, nullptr);
 #endif
-  xTaskCreate(confirm_firmware_task, "confirm", 4096, panel_ok ? reinterpret_cast<void*>(1) : nullptr, 2, nullptr);
+  // an address is expected when the node is set up for a network (the rescue access point opened later does not change that)
+  const std::uintptr_t confirm_flags = (panel_ok ? kPanelOk : 0) | (!plan.ap.setup ? kNeedsAddress : 0);
+  xTaskCreate(confirm_firmware_task, "confirm", 4096, reinterpret_cast<void*>(confirm_flags), 2, nullptr);
   // Bluetooth goes last: its controller takes a large share of the internal memory, and every task above (the broker link, the health report, the confirmation of a new image) must already exist.
   armor::ble_provision::start(settings, setup);   // only when the settings say so: Bluetooth stays unused otherwise
 }
