@@ -1,5 +1,5 @@
 {
-  "base": "d1c474582dabbd01",
+  "base": "9575e9ed792cf183",
   "files": {
     "main/ble_provision.cpp": "212aa82c8b67da30",
     "main/board_ethernet.cpp": "ee9c4e4e88eb42b9",
@@ -13,7 +13,7 @@
     "main/core/ble_window.hpp": "627a6e63cfe5cd76",
     "main/core/boot_report.hpp": "5d1a6a08f1b042ff",
     "main/core/broker_uri.hpp": "82a5fe3a077c2ed8",
-    "main/core/command_sig.hpp": "38df427cdd90a6ed",
+    "main/core/command_sig.hpp": "7e9748f091a78313",
     "main/core/config_snapshot.hpp": "cd52ff4f0daf4782",
     "main/core/control_gate.hpp": "46eed7d0289bcbcf",
     "main/core/diag_package.hpp": "914dba8c92111d25",
@@ -33,7 +33,7 @@
     "main/core/node_health.hpp": "1dfd05fe1981fc1d",
     "main/core/node_id.hpp": "4f283d01a3ed5e55",
     "main/core/release_assets.hpp": "49095303eb62d869",
-    "main/core/secret_seal.hpp": "e8a4645ac95e6859",
+    "main/core/secret_seal.hpp": "3603d84e92318a20",
     "main/core/semver.hpp": "842d59280156aa28",
     "main/core/sensitive_lock.hpp": "ae239343ad8f6de4",
     "main/core/slot_trust.hpp": "ed4992cc18b101d2",
@@ -89,7 +89,7 @@
     "tests/test_link_watch.cpp": "9a9b3d97949c154d",
     "tests/test_log_line.cpp": "4a7b044ea948cba0",
     "tests/test_mqtt_tls.cpp": "0853de1dd8d4568e",
-    "tests/test_shared.cpp": "c10ca44bb4e1fafb",
+    "tests/test_shared.cpp": "695fb7bfdbf5e9f7",
     "tests/test_shared_more.cpp": "50f88e66558ab2a1",
     "tests/test_store_check.cpp": "9cb89a79af93bfc6",
     "tests/test_update_confirm.cpp": "c7b91c8df73b6c09",
