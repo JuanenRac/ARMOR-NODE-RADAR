@@ -35,6 +35,7 @@ All notable changes to this project are documented here.
 ### Changed
 
 - The documentation says what has been tried on real boards and what has not, and no longer says that `TOGGLE` is taken from the broker or that pins stay as they are while the node is paused.
+- The figures of the READMEs are brought up to date with the code, in the eight languages.
 
 ## [0.8.2.4] - Silent presence sensors and protected settings
 
