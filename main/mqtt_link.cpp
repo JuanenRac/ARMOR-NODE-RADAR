@@ -156,6 +156,7 @@ void on_mqtt(void*, esp_event_base_t, int32_t event_id, void* data) {
     case MQTT_EVENT_DATA: {
       if (event->data_len != event->total_data_len || event->current_data_offset != 0) break;  // a command is a few bytes: never a fragment
       const std::string topic(event->topic, static_cast<std::size_t>(event->topic_len));
+      if (event->retain && topic.ends_with("/command")) { ESP_LOGW(kTag, "a retained order on %s was ignored", topic.c_str()); break; }
       bool taken = false;
       for (const Subscription& subscription : g_subscriptions) {
         if (subscription.topic != topic) continue;
