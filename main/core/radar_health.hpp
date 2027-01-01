@@ -44,10 +44,28 @@ class RadarHealth {
     const RadarCounters& counters = counters_[radar - 1];
     return std::uint64_t{counters.flat_bytes} * 10 >= std::uint64_t{counters.bytes} * 9;
   }
-  // The state in words, with the flat line told apart.
-  const char* describe_line(std::uint8_t radar, std::uint64_t now_ms) const {
-    return flat(radar, now_ms) ? kFlatText : describe(state(radar, now_ms));
+  // What a frame of a tracker said, after frame_ok(). A person is never measured exactly alike for minutes on end, so a sensor that repeats one frame with targets in it, bit for bit, has
+  // stopped measuring although it keeps sending. An empty area does repeat itself, and so a frame without targets says nothing.
+  void frame_content(std::uint8_t radar, const std::uint8_t* data, std::size_t length, bool has_targets, std::uint64_t now_ms) {
+    if (!valid(radar) || data == nullptr) return;
+    Content& content = content_[radar - 1];
+    if (!has_targets) { content.held = false; return; }
+    std::uint32_t hash = 2166136261u;   // FNV-1a
+    for (std::size_t i = 0; i < length; ++i) hash = (hash ^ data[i]) * 16777619u;
+    if (!content.held || content.hash != hash) content = Content{true, hash, now_ms};
   }
+  // Reporting, and with the same targets in the same frame for five minutes. Only a suspicion: it is told in the panel and the log, and changes nothing else.
+  bool frozen(std::uint8_t radar, std::uint64_t now_ms) const {
+    if (state(radar, now_ms) != RadarState::kReporting) return false;
+    const Content& content = content_[radar - 1];
+    return content.held && now_ms >= content.since_ms && now_ms - content.since_ms >= kFrozenAfterMs;
+  }
+  // The state in words, with the flat line and the frozen sensor told apart.
+  const char* describe_line(std::uint8_t radar, std::uint64_t now_ms) const {
+    return flat(radar, now_ms) ? kFlatText : frozen(radar, now_ms) ? kFrozenText : describe(state(radar, now_ms));
+  }
+  static constexpr std::uint64_t kFrozenAfterMs = 5ULL * 60 * 1000;
+  static constexpr const char* kFrozenText = "frozen, the same frame with targets for five minutes (restart the sensor)";
   static constexpr const char* kFlatText = "flat line, only 00 or FF bytes (nothing drives RX: a loose wire, no common level or the sensor off)";
 
   void frame_ok(std::uint8_t radar, std::uint64_t now_ms) {
@@ -83,7 +101,9 @@ class RadarHealth {
 
  private:
   static bool valid(std::uint8_t radar) { return radar >= 1 && radar <= kRadarCount; }
+  struct Content { bool held = false; std::uint32_t hash = 0; std::uint64_t since_ms = 0; };
   RadarCounters counters_[kRadarCount]{};
+  Content content_[kRadarCount]{};
   std::uint32_t silent_after_ms_;
 };
 

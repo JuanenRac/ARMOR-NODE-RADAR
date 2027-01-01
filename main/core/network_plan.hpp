@@ -11,6 +11,9 @@
 // A node that has no user yet is in setup: it opens an access point of its own, "ARMOR-SETUP-xxxxxx", protected with the setup code, so a
 // node with no Ethernet can still be reached to be configured. That access point is never bridged.
 #pragma once
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <string>
 #include <string_view>
 
@@ -58,6 +61,13 @@ inline std::string hostname_for(const config::Settings& s) {
   if (name.size() > 32) name.resize(32);
   while (!name.empty() && name.back() == '-') name.pop_back();
   return name;
+}
+
+// A Wi-Fi name or key into the fixed field of the driver (already zeroed): all of it, up to the size of the field. A full field has no terminator, which the driver expects (a name of 32 bytes,
+// a key of 64 hexadecimal digits).
+template <std::size_t N>
+inline void copy_field(std::uint8_t (&field)[N], std::string_view text) {
+  std::memcpy(field, text.data(), text.size() < N ? text.size() : N);
 }
 
 inline std::string upper(std::string_view text) {

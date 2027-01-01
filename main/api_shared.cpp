@@ -242,8 +242,8 @@ ImportResult import_config(std::string_view document, bool dry_run, config::Prob
   const std::unique_ptr<config::Settings> after(new (std::nothrow) config::Settings());
   if (!before || !after) return ImportResult::kStorage;
   problems.clear();
-  // A file loaded onto a node starts from a node that has never been set up, not from this one: what the file does not say is not kept from here (a clone is a clone).
-  const std::unique_ptr<config::Settings> fresh(new (std::nothrow) config::Settings(config::default_settings(store::mac_tail())));
+  // A file loaded onto a node starts from a node that has never been set up, not from this one: what the file does not say is not kept from here (a clone is a clone), except the key of the orders.
+  const std::unique_ptr<config::Settings> fresh(new (std::nothrow) config::Settings(config::import_base(*before, store::mac_tail())));
   if (!fresh) return ImportResult::kStorage;
   if (!config::import_document(document, *fresh, *after, problems)) return ImportResult::kInvalid;
   after->node_id = before->node_id;

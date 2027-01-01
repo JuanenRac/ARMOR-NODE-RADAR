@@ -1,7 +1,7 @@
 // ARMOR-NODE-RADAR - the messages a node keeps while the broker cannot be reached, in flash, and sends when it comes back. Pure: tested on a computer.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
-// An alarm event that happens while the broker is down must not be lost, nor lost because the node restarted meanwhile. The node keeps the last 30 of them (the oldest goes when the 31st comes),
+// An alarm event that happens while the broker is down must not be lost, nor lost because the node restarted meanwhile. The node keeps 30 of them (when the 31st comes, the oldest movement event goes, or the oldest of all when there is none),
 // writes the whole ring to flash after each change, and sends them in order when the broker is back.
 //
 // How the flash is written safely: the ring is one blob with a magic, a generation number, its messages and a checksum, and there are TWO places (A and B) for it. A write goes to the place that
@@ -40,12 +40,23 @@ struct Message {
 
 class Ring {
  public:
+  // Says which messages are the first to go when the ring is full (the movement events, which are many and say less than a zone or an alarm).
+  using Disposable = bool (*)(const Message&);
+
   // Adds a message. A message that does not fit the limits is refused (false). A retained message replaces the one with its topic.
-  bool push(const std::string& topic, const std::string& payload, bool retained = false) {
+  // When the ring is full the oldest disposable one goes (which is the new one when no other is), or else the oldest one.
+  bool push(const std::string& topic, const std::string& payload, bool retained = false, Disposable disposable = nullptr) {
     if (topic.empty() || topic.size() > kMaxTopic || payload.size() > kMaxPayload) return false;
     if (retained) for (Message& m : messages_) if (m.retained && m.topic == topic) { m.payload = payload; return true; }
     messages_.push_back(Message{topic, payload, retained});
-    while (messages_.size() > kMaxMessages) { messages_.pop_front(); ++dropped_; }
+    while (messages_.size() > kMaxMessages) {
+      auto victim = messages_.begin();
+      if (disposable != nullptr) {
+        for (auto it = messages_.begin(); it != messages_.end(); ++it) if (disposable(*it)) { victim = it; break; }
+      }
+      messages_.erase(victim);
+      ++dropped_;
+    }
     return true;
   }
   bool empty() const { return messages_.empty(); }
@@ -122,7 +133,7 @@ class Storage {
 
 class DurableRing {
  public:
-  explicit DurableRing(Storage& storage) : storage_(storage) {}
+  explicit DurableRing(Storage& storage, Ring::Disposable disposable = nullptr) : storage_(storage), disposable_(disposable) {}
 
   // At start: the valid place with the higher generation (the other one is ignored). Returns how many messages came back.
   std::size_t load() {
@@ -141,7 +152,7 @@ class DurableRing {
 
   // `save_now` false: the message is kept in memory and written with the next flush(), so a burst of events is one write to the flash and not thirty.
   bool push(const std::string& topic, const std::string& payload, bool retained = false, bool save_now = true) {
-    if (!ring_.push(topic, payload, retained)) return false;
+    if (!ring_.push(topic, payload, retained, disposable_)) return false;
     if (save_now) save(); else dirty_ = true;
     return true;
   }
@@ -178,6 +189,7 @@ class DurableRing {
   }
 
   Storage& storage_;
+  Ring::Disposable disposable_ = nullptr;
   Ring ring_;
   std::uint32_t generation_ = 0;
   int newest_ = 1;   // so that the first write goes to place 0

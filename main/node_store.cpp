@@ -22,6 +22,7 @@ extern "C" {
 #include "core/node_guard.hpp"
 #include "core/secret_seal.hpp"
 #include "core/storage_recovery.hpp"
+#include "core/user_commit.hpp"
 #include "entropy.hpp"
 #include "secret_vault.hpp"
 
@@ -183,11 +184,13 @@ void init() {
       esp_restart();
     }
     ESP_LOGW(kTag, "the NVS partition is unusable (%s) for the second start in a row: erasing it", esp_err_to_name(err));
-    ESP_ERROR_CHECK(nvs_flash_erase());
+    const esp_err_t erased = nvs_flash_erase();
+    if (erased != ESP_OK) ESP_LOGE(kTag, "the NVS partition could not be erased: %s", esp_err_to_name(erased));
     err = nvs_flash_init();
   }
-  ESP_ERROR_CHECK(err);
-  storagerecovery::store_failures(g_store_memory, 0);
+  // Without storage the node still starts, on the default settings and without remembering anything: it can be reached and set up again, which a node that aborts in a loop cannot.
+  if (err != ESP_OK) ESP_LOGE(kTag, "the settings storage could not be started (%s): running on the defaults, nothing will be kept", esp_err_to_name(err));
+  else storagerecovery::store_failures(g_store_memory, 0);
   esp_read_mac(g_mac, ESP_MAC_ETH);
   vault::load();
 
@@ -333,9 +336,7 @@ bool persist_users() { return write_blob(kUsersKey, g_users.to_json()); }
 
 auth::Result user_add(std::string_view name, std::string_view password, auth::Role role) {
   std::lock_guard<std::mutex> guard(g_lock);
-  const auth::Result result = g_users.add(name, password, role, new_salt(), hash_password);
-  if (result == auth::Result::kOk && !persist_users()) { g_users.remove(name); return auth::Result::kTooMany; }
-  return result;
+  return auth::commit(g_users, [&](auth::UserStore& users) { return users.add(name, password, role, new_salt(), hash_password); }, persist_users);
 }
 
 bool user_verify(std::string_view name, std::string_view password, auth::Role& role) {
@@ -350,23 +351,17 @@ bool user_verify(std::string_view name, std::string_view password, auth::Role& r
 
 auth::Result user_set_password(std::string_view name, std::string_view password) {
   std::lock_guard<std::mutex> guard(g_lock);
-  const auth::Result result = g_users.set_password(name, password, new_salt(), hash_password);
-  if (result == auth::Result::kOk) persist_users();
-  return result;
+  return auth::commit(g_users, [&](auth::UserStore& users) { return users.set_password(name, password, new_salt(), hash_password); }, persist_users);
 }
 
 auth::Result user_set_role(std::string_view name, auth::Role role) {
   std::lock_guard<std::mutex> guard(g_lock);
-  const auth::Result result = g_users.set_role(name, role);
-  if (result == auth::Result::kOk) persist_users();
-  return result;
+  return auth::commit(g_users, [&](auth::UserStore& users) { return users.set_role(name, role); }, persist_users);
 }
 
 auth::Result user_remove(std::string_view name) {
   std::lock_guard<std::mutex> guard(g_lock);
-  const auth::Result result = g_users.remove(name);
-  if (result == auth::Result::kOk) persist_users();
-  return result;
+  return auth::commit(g_users, [&](auth::UserStore& users) { return users.remove(name); }, persist_users);
 }
 
 bool factory_reset() {

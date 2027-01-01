@@ -7,9 +7,11 @@
 #include <string>
 
 #include "../main/core/jam_detector.hpp"
+#include "../main/core/network_plan.hpp"
 #include "../main/core/offline_ring.hpp"
 #include "../main/core/pet_filter.hpp"
 #include "../main/core/radar_health.hpp"
+#include "../main/core/user_commit.hpp"
 
 static int failures = 0;
 static int checks = 0;
@@ -102,10 +104,15 @@ static void test_pet_edges() {
   presence::Reading nobody = moving_reading(100, 10);
   nobody.present = false;
   CHECK(!pet::looks_like_pet(nobody, rule));
-  // Present but with neither target flagged: nothing is strong, so the limits are all that is left.
+  // Present but with neither target flagged: nothing was measured that could tell an animal from a person.
   presence::Reading bare = moving_reading(100, 99);
   bare.moving = false;
-  CHECK(pet::looks_like_pet(bare, rule));
+  CHECK(!pet::looks_like_pet(bare, rule));
+  // a sensor that only says "present" at a distance (LD2410S): somebody 150 cm away stays somebody
+  presence::Reading only_present;
+  only_present.valid = true; only_present.present = true; only_present.distance_cm = 150;
+  bool was_pet = true;
+  CHECK(pet::filtered(only_present, rule, was_pet).present && !was_pet);
   // A target that exists with an unknown energy is never weak, moving or stationary, and both must be weak.
   presence::Reading both = moving_reading(100, 10);
   both.stationary = true; both.static_energy = 30;
@@ -248,7 +255,67 @@ static void test_radar_health_edges() {
   CHECK(flat.counters(1).bad_frames == 0);
 }
 
+// ---- a sensor that repeats one frame ------------------------------------------------------------------------------------------------------------
+
+static void test_frozen_sensor() {
+  const std::uint8_t one[4] = {1, 2, 3, 4}, other[4] = {1, 2, 3, 5};
+  RadarHealth health;
+  const std::uint64_t five = RadarHealth::kFrozenAfterMs;
+  const auto feed = [&](const std::uint8_t* frame, bool targets, std::uint64_t now) { health.frame_ok(1, now); health.frame_content(1, frame, 4, targets, now); };
+  feed(one, true, 1000);
+  feed(one, true, 1000 + five - 1);
+  CHECK(!health.frozen(1, 1000 + five - 1));
+  feed(one, true, 1000 + five);
+  CHECK(health.frozen(1, 1000 + five));
+  CHECK(std::string(health.describe_line(1, 1000 + five)).rfind("frozen", 0) == 0 && health.state(1, 1000 + five) == RadarState::kReporting);
+  feed(other, true, 1100 + five);     // it measures again
+  CHECK(!health.frozen(1, 1100 + five));
+  // an empty area repeats itself and says nothing
+  feed(one, false, 2000 + five);
+  feed(one, false, 2000 + 3 * five);
+  CHECK(!health.frozen(1, 2000 + 3 * five));
+  // a silent sensor is silent, not frozen
+  feed(one, true, 3000 + 3 * five);
+  CHECK(!health.frozen(1, 3000 + 5 * five));
+}
+
+// ---- a change of users that cannot be written --------------------------------------------------------------------------------------------------
+
+static void test_users_that_cannot_be_written() {
+  const auth::Hasher hasher = [](std::string_view password, std::string_view salt) { return std::string(password) + std::string(salt); };
+  auth::UserStore users;
+  const auto works = [] { return true; };
+  const auto fails = [] { return false; };
+  CHECK(auth::commit(users, [&](auth::UserStore& u) { return u.add("admin", "first-password-1", auth::Role::kAdmin, "s", hasher); }, works) == auth::Result::kOk);
+  CHECK(auth::commit(users, [&](auth::UserStore& u) { return u.add("guest", "guest-password-1", auth::Role::kViewer, "s", hasher); }, works) == auth::Result::kOk);
+  const std::string before = users.to_json();
+  CHECK(auth::commit(users, [&](auth::UserStore& u) { return u.add("other", "other-password-1", auth::Role::kViewer, "s", hasher); }, fails) == auth::Result::kStorage);
+  CHECK(auth::commit(users, [&](auth::UserStore& u) { return u.set_password("guest", "new-password-22", "t", hasher); }, fails) == auth::Result::kStorage);
+  CHECK(auth::commit(users, [&](auth::UserStore& u) { return u.set_role("guest", auth::Role::kAdmin); }, fails) == auth::Result::kStorage);
+  CHECK(auth::commit(users, [&](auth::UserStore& u) { return u.remove("guest"); }, fails) == auth::Result::kStorage);
+  CHECK(users.to_json() == before);
+  bool written = false;
+  CHECK(auth::commit(users, [&](auth::UserStore& u) { return u.remove("admin"); }, [&] { written = true; return true; }) == auth::Result::kLastAdmin && !written);
+}
+
+// ---- the fixed fields of the Wi-Fi driver -------------------------------------------------------------------------------------------------------
+
+static void test_wifi_fields() {
+  const std::string name(32, 'n'), key(64, 'f');
+  std::uint8_t ssid[32] = {}, password[64] = {};
+  netplan::copy_field(ssid, name);
+  netplan::copy_field(password, key);
+  CHECK(std::string(reinterpret_cast<const char*>(ssid), 32) == name);
+  CHECK(std::string(reinterpret_cast<const char*>(password), 64) == key);
+  std::uint8_t short_one[32] = {};
+  netplan::copy_field(short_one, "yard");
+  CHECK(std::string(reinterpret_cast<const char*>(short_one)) == "yard");
+}
+
 int main() {
+  test_frozen_sensor();
+  test_users_that_cannot_be_written();
+  test_wifi_fields();
   test_jam_edges();
   test_pet_edges();
   test_ring_limits();

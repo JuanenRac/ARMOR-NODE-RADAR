@@ -57,7 +57,7 @@ class FakeNode(BaseHTTPRequestHandler):
         state.setdefault("calls", []).append((self.path, self.headers.get("X-Requested-With"), self.headers.get("X-Bridge-Token")))
         if self.path == "/api/v1/login":
             who = json.loads(body or b"{}")
-            if who.get("password") != "right":
+            if not who.get("user") or who.get("password") != "right":   # the node reads "user"
                 return self._send(401, b'{"error":"bad_credentials"}')
             return self._send(200, b'{"ok":true}', cookie="session=abc; Path=/")
         if "session=abc" not in (self.headers.get("Cookie") or ""):

@@ -34,7 +34,6 @@ namespace armor::perimeter_rt {
 namespace {
 constexpr char kTag[] = "armor-perimeter";
 constexpr std::size_t kQueueMax = 64;
-constexpr unsigned kEventsPerMinute = 60;
 constexpr std::uint64_t kStatesEveryMs = 60000;
 
 std::uint64_t monotonic_ms() { return static_cast<std::uint64_t>(esp_timer_get_time()) / 1000ULL; }
@@ -72,8 +71,7 @@ std::atomic<bool> g_states_due{true};
 NvsStorage g_storage;
 std::unique_ptr<offline::DurableRing> g_ring;
 std::unique_ptr<radarevent::Sequence> g_sequence;
-unsigned g_tokens = kEventsPerMinute;
-std::uint64_t g_tokens_at_ms = 0;
+radarevent::EventBudget g_budget;
 std::uint64_t g_flushed_at_ms = 0;
 
 std::mutex g_queue_lock;                // the events that wait to be delivered
@@ -129,7 +127,7 @@ radarevent::Event to_event(const perimeter::Event& e, const perimeter::Config& c
 }
 
 // One look at the targets: the engine runs and its events are queued.
-void step(std::uint64_t now) {
+void step(std::uint64_t now, bool blind) {
   Track tracks[armor::kMaximumTracks];
   std::size_t count = radar::collect_tracks(tracks);
   perimeter::Event events[8];
@@ -137,15 +135,17 @@ void step(std::uint64_t now) {
   std::size_t n = 0;
   {
     std::lock_guard<std::mutex> guard(g_lock);
-    g_align.feed_tracks(tracks, count, g_align_sensor);   // the raw readings, before the radar's calibration is applied
+    if (!blind) g_align.feed_tracks(tracks, count, g_align_sensor);   // the raw readings, before the radar's calibration is applied
     armor::calibration::apply_all(tracks, count, g_radars);
     count = armor::calibration::merge_overlap(tracks, count, g_merge_mm);
-    if (g_learner && g_learner->active()) g_learner->feed(tracks, count, now);
+    if (!blind && g_learner && g_learner->active()) g_learner->feed(tracks, count, now);
     if (!g_engine->config().enabled) return;
     perimeter::Context ctx;
     ctx.now_ms = now;
     ctx.night = night_now(g_engine->config());
     ctx.armed = g_armed;
+    ctx.blind = blind;
+    for (std::size_t r = 0; r < armor::kRadarCount; ++r) ctx.poses[r] = perimeter::Pose{g_radars[r].offset_x_mm, g_radars[r].offset_y_mm, g_radars[r].yaw_deg};
     n = g_engine->update(tracks, count, ctx, events, 8);
     const std::uint64_t at = wall_ms();
     for (std::size_t i = 0; i < n; ++i) converted[i] = to_event(events[i], g_engine->config(), at);
@@ -164,14 +164,8 @@ void deliver(std::uint64_t now) {
   { std::lock_guard<std::mutex> guard(g_queue_lock); batch.swap(g_queue); }
   const std::string topic = radarevent::topic(g_node_id);
   for (const radarevent::Event& event : batch) {
-    // no more than a minute's worth in a minute: a ghost that flaps does not fill the broker or the flash
-    const std::uint64_t elapsed = now - g_tokens_at_ms;
-    if (elapsed >= 1000) {
-      const std::uint64_t gained = elapsed * kEventsPerMinute / 60000ULL;
-      if (gained > 0) { g_tokens = static_cast<unsigned>(std::min<std::uint64_t>(kEventsPerMinute, g_tokens + gained)); g_tokens_at_ms = now; }
-    }
-    if (g_tokens == 0) { ++g_limited; continue; }
-    --g_tokens;
+    // no more than a minute's worth in a minute, with room kept for the alarms (core/radar_event.hpp)
+    if (!g_budget.take(event.kind, now)) { ++g_limited; continue; }
     if (topic.empty()) continue;
     send_or_buffer(topic, radarevent::to_json(g_node_id, g_sequence->boot(), g_sequence->next(), event));
   }
@@ -247,7 +241,7 @@ void perimeter_task(void*) {
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(100));
     const std::uint64_t now = monotonic_ms();
-    if (radar::any_fresh()) step(now);
+    step(now, !radar::any_fresh());   // also with every radar silent: targets expire and zones clear
     look_at_wifi(now);
     deliver(now);
     replay();
@@ -261,7 +255,7 @@ void start(const config::Settings& settings, const Hooks& hooks) {
   g_hooks = hooks;
   g_node_id = settings.node_id;
   g_engine = std::make_unique<perimeter::Engine>();
-  g_ring = std::make_unique<offline::DurableRing>(g_storage);
+  g_ring = std::make_unique<offline::DurableRing>(g_storage, [](const offline::Message& m) { return radarevent::is_movement_payload(m.payload); });
   const std::size_t waiting = g_ring->load();
   g_buffered = static_cast<unsigned>(waiting);
   if (waiting > 0) ESP_LOGW(kTag, "%u event(s) were waiting for the broker when the node restarted: they are sent when it connects", static_cast<unsigned>(waiting));
@@ -277,6 +271,8 @@ void apply(const config::Settings& settings) {
   w.begin_object();
   config::write_perimeter(w, settings.perimeter);
   w.end_object();
+  radarevent::Event closed[perimeter::kMaxZones + 1];
+  std::size_t closed_count = 0;
   {
     std::lock_guard<std::mutex> guard(g_lock);
     if (!g_engine) return;
@@ -287,11 +283,17 @@ void apply(const config::Settings& settings) {
     g_jam_enabled = settings.perimeter.jam_detection;
     if (w.str() != g_config_text) {
       g_config_text = w.str();
+      // what was open under the old settings is closed in their own words, or the server would keep it open for ever
+      perimeter::Event open[perimeter::kMaxZones + 1];
+      closed_count = g_engine->close(monotonic_ms(), open, perimeter::kMaxZones + 1);
+      const std::uint64_t at = wall_ms();
+      for (std::size_t i = 0; i < closed_count; ++i) closed[i] = to_event(open[i], g_engine->config(), at);
       g_engine->configure(settings.perimeter);
       ESP_LOGI(kTag, "perimeter engine %s: %u zone(s) on, %s", settings.perimeter.enabled ? "on" : "off", static_cast<unsigned>(std::count_if(settings.perimeter.zones.begin(), settings.perimeter.zones.end(), [](const perimeter::Zone& z) { return z.enabled; })),
                perimeter::stream_text(settings.perimeter.stream));
     }
   }
+  for (std::size_t i = 0; i < closed_count; ++i) enqueue(closed[i]);
   pet::Rule rule;
   rule.enabled = settings.perimeter.pet_immunity;
   rule.max_distance_cm = settings.perimeter.pet_distance_cm;

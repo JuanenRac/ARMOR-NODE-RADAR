@@ -100,9 +100,8 @@ class TrackStabiliser {
       if (chosen == kTracksPerRadar) continue;   // every slot was matched this frame: nothing to give up
       Slot& slot = tracks_[chosen];
       slot = Slot{};
+      slot.id = free_id();
       slot.used = true;
-      slot.id = next_id_;
-      next_id_ = next_id_ == 255 ? 1 : static_cast<std::uint8_t>(next_id_ + 1);
       slot.x = detections[d].x_mm;
       slot.y = detections[d].y_mm;
       slot.vx = slot.vy = 0;
@@ -137,6 +136,17 @@ class TrackStabiliser {
     std::int16_t speed = 0;
     unsigned missed = 0;
   };
+  // The next id that no live track is wearing: after the wrap at 255 a long lived track still has its own, and two targets must never share one.
+  // There are far fewer slots than ids, so one is always found.
+  std::uint8_t free_id() {
+    for (;;) {
+      const std::uint8_t id = next_id_;
+      next_id_ = next_id_ == 255 ? 1 : static_cast<std::uint8_t>(next_id_ + 1);
+      bool worn = false;
+      for (const Slot& slot : tracks_) worn = worn || (slot.used && slot.id == id);
+      if (!worn) return id;
+    }
+  }
   std::int64_t gate_of(const Slot& slot) const {
     std::int64_t gate = config_.gate_mm + static_cast<std::int64_t>(slot.missed) * config_.gate_growth_mm;
     return gate > 2 * static_cast<std::int64_t>(config_.gate_mm) ? 2 * static_cast<std::int64_t>(config_.gate_mm) : gate;

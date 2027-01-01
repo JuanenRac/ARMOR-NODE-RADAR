@@ -75,8 +75,8 @@ A pin given a name and a job in the panel becomes a **device of the server** (`a
 | Job | Reports | Commands |
 |---|---|---|
 | input | `{"triggered":true}`, or `open`, `on`, `tamper`, debounced; a pull-up or pull-down; inverted if wired to ground | none |
-| output | `{"on":true}` (or `locked`) | `ON`, `OFF`, `TOGGLE`, `pulse` or `pulse:1500` (ms), or JSON `{"on":true}`; an initial state; **a safe state** to fall back to when the broker has been unreachable for a chosen time |
-| PWM | `{"brightness":40}` | a number 0 to 100, `ON`, `OFF`, `TOGGLE`, or `{"level":40}`; up to eight pins and four different frequencies |
+| output | `{"on":true}` (or `locked`) | `ON`, `OFF`, `pulse` or `pulse:1500` (ms; `TOGGLE` is refused from the broker, where a repeated message would flip the output back), or JSON `{"on":true}`; an initial state; **a safe state** to fall back to when the broker has been unreachable for a chosen time |
+| PWM | `{"brightness":40}` | a number 0 to 100, `ON`, `OFF`, or `{"level":40}`; up to eight pins and four different frequencies |
 | analogue | a canonical field (`battery`, `lux`, `temperature`…) or the raw millivolts (`mv`), `value = mV × scale + offset` | none |
 
 The panel shows the two topics under each pin. In Studio add a device of protocol *wifi* or *wired* with those topics; the state topic
@@ -147,7 +147,7 @@ The server can give the node one typed order without the configurator being open
 * `restart`, `pause` and `standby` are refused (`busy_update`, `busy_upload`, `busy_slot_copy`) while the node installs a firmware, receives an upload or copies a slot.
 * `identify` shows the node for 5 to 300 seconds (30 when none is said), never with a siren. `diagnostics` answers a read-only snapshot. `maintenance_on` and `maintenance_off` set a flag the node keeps in memory and reports in its health report, for the server to hold back the node-offline alert.
 
-While paused or in standby the node publishes no targets (the telemetry task returns before it builds a message) and no presence from its presence sensors; the heartbeat, the information message and the health report go on, so the server still sees the node. Pins keep their state and their commands.
+While paused or in standby the node publishes no targets (the telemetry task returns before it builds a message) and no presence from its presence sensors; the heartbeat, the information message and the health report go on, so the server still sees the node. An output or PWM pin with a safe state goes to it (`keep` leaves it where it is), and orders for the pins are refused until the node resumes.
 
 The rules are in `core/control_gate.hpp` and are tested on a computer (`tests/test_control.cpp`, against the shared vectors of ARMOR-COMMON); `main/node_control.cpp` does the talking, the one-second timer and the flash. Orders from Studio have been used with real nodes on the bench; not each order has been recorded one by one.
 

@@ -74,8 +74,8 @@ struct Config {
   bool pet_immunity = false;     // presence sensors that report energy: a small, weak target near the sensor is not somebody
   int pet_distance_cm = 200;     // 50..400
   int pet_energy = 30;           // 1..100: moving and stationary energy both at or under this
-  int masking_minutes = 0;       // 0: off. Minutes without any target, while armed, before the sensors are suspected to be covered
-  bool masking_armed_only = true;
+  int masking_minutes = 0;       // 0: off. Minutes without any target before the sensors are suspected to be covered
+  bool masking_armed_only = false;  // true: only while armed, which today is set by hand in the panel (the server does not send it) and is lost on a restart
   bool jam_detection = false;    // the Wi-Fi signal collapsing together with the network (a jammer) is told
   Stream stream = Stream::kLive;
 };
