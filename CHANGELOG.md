@@ -4,8 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-### Fixed
+## [0.8.2.5] - Perimeter reliability and safer orders
 
+- ### Fixed
 - The diagnostic package no longer rewrites the names of its fields when a password or user name is an ordinary word, and says how many settings did not fit (`omitted_entries`).
 - The build checks no longer pass without looking: tasks named at start-up, large buffers named by a constant or written as `std::array`, the release file, the build folder of a local image and a broker check with no message.
 - A retained order found on the broker is ignored instead of being carried out again at every connection.
@@ -35,13 +36,9 @@ All notable changes to this project are documented here.
 - **`tools/serial_bridge_client.py` signs in:** it sends the user under the name the node reads.
 - **Turning a radar:** the help says that a positive heading turns it to the left, and the 270 degree button now puts radar 1 on the left and radar 3 on the right.
 - **The text of the settings download** says that the passwords are included in the file.
-
-### Added
-
+- ### Added
 - **A frozen tracker is told apart:** the same frame with targets for five minutes is shown as *frozen* in the panel and in the log, in the eight languages.
-
-### Changed
-
+- ### Changed
 - The documentation says what has been tried on real boards and what has not, and no longer says that `TOGGLE` is taken from the broker or that pins stay as they are while the node is paused.
 - The figures of the READMEs are brought up to date with the code, in the eight languages.
 
