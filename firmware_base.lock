@@ -1,5 +1,5 @@
 {
-  "base": "78a3febb37a773f9",
+  "base": "84fc7edafaa8dadf",
   "files": {
     "main/ble_provision.cpp": "212aa82c8b67da30",
     "main/board_ethernet.cpp": "ee9c4e4e88eb42b9",
@@ -78,7 +78,7 @@
     "partitions.csv": "c40e438f21b50007",
     "tests/check_ble_session.py": "ee037e1aa137cf8e",
     "tests/check_login_panel.mjs": "ed26fddca669c526",
-    "tests/check_mosquitto.py": "f11d718733c61d3c",
+    "tests/check_mosquitto.py": "2a076efb2d6b05c4",
     "tests/check_routes.py": "7d15e03ea2c7567a",
     "tests/check_save_paths.py": "8e4c12451db3e69a",
     "tests/check_task_safety.py": "673014478f6aae9d",
